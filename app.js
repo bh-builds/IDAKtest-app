@@ -192,18 +192,11 @@ function bindEvents() {
   const mobLangBtn = document.getElementById('mobLang');
   if (mobLangBtn) {
     mobLangBtn.addEventListener('click', () => {
-      mobilePopup.classList.add('hidden');
+      document.getElementById('mobileMenuPopup').classList.add('hidden');
       toggleLangHandler();
     });
   }
-  if (false) {
-    (() => {
-    state.lang = state.lang === 'id' ? 'en' : 'id';
-    renderLangFlag();
-    applyLanguage();
-    if (state.dashboardData) renderCharts(state.dashboardData);
-    renderTable();
-  });
+
 
   document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
