@@ -153,7 +153,7 @@ body {
   font-weight: 600;
 }
 
-/* Buttons (Equalized heights, subtle text hover without heavy shadows) */
+/* Buttons */
 .header-actions {
   display: inline-flex;
   align-items: center;
@@ -405,6 +405,68 @@ body {
 .text-amber { color: var(--amber); }
 .text-rose { color: var(--rose); }
 
+/* Choropleth Map Section */
+.map-card {
+  margin-bottom: 20px;
+}
+
+.map-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.map-header h3 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.map-controls {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.idak-map-container {
+  height: 450px;
+  width: 100%;
+  border-radius: var(--radius-md);
+  background: #e2e8f0;
+  z-index: 1;
+}
+
+.map-legend {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 11px;
+  line-height: 1.65;
+  color: var(--text-main);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
+}
+
+.map-legend i {
+  width: 14px;
+  height: 14px;
+  float: left;
+  margin-right: 8px;
+  border-radius: 3px;
+}
+
+.map-tooltip {
+  font-family: 'Inter', sans-serif;
+  font-size: 12px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: none;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+}
+
 .charts-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -626,7 +688,7 @@ thead .sticky-col {
   gap: 10px;
 }
 
-/* Detail Inspector Clean Rows (borderless, no boxy backgrounds) */
+/* Detail Inspector Clean Rows */
 .detail-group-title {
   font-size: 12px;
   font-weight: 700;
@@ -779,5 +841,8 @@ thead .sticky-col {
   .drawer-row {
     grid-template-columns: 1fr;
     gap: 2px;
+  }
+  .idak-map-container {
+    height: 360px;
   }
 }
