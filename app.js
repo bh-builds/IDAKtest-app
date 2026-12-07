@@ -554,7 +554,7 @@ async function loadTableData(silent = false) {
 // ============================================================================
 const keyNorm = s => String(s || '')
   .normalize('NFD')
-  .replace(/[̀-ͯ]/g, '')
+  .replace(/[\u0300-\u036f]/g, '')
   .toUpperCase()
   .replace(/[^A-Z0-9 ]/g, ' ')
   .replace(/\s+/g, ' ')
@@ -562,8 +562,8 @@ const keyNorm = s => String(s || '')
 
 const provKey = s => {
   const n = keyNorm(s)
-    .replace(/DAERAH ISTIMEWA/g, 'DI')
-    .replace(/PROVINSI/g, '')
+    .replace(/ DAERAH ISTIMEWA /g, 'DI')
+    .replace(/ PROVINSI /g, '')
     .replace(/\s+/g, ' ')
     .trim();
   if (n === 'DIY' || n === 'DI YOGYAKARTA' || n === 'YOGYAKARTA') return 'DI YOGYAKARTA';
@@ -574,8 +574,8 @@ const provKey = s => {
 };
 
 const adm2Core = s => keyNorm(s)
-  .replace(/(KABUPATEN|KAB|KOTA|CITY|REGENCY|ADMINISTRASI|ADMINISTRATIF|ADM)/g, ' ')
-  .replace(/KEP/g, 'KEPULAUAN')
+  .replace(/ (KABUPATEN|KAB|KOTA|CITY|REGENCY|ADMINISTRASI|ADMINISTRATIF|ADM) /g, ' ')
+  .replace(/ KEP /g, 'KEPULAUAN')
   .replace(/\s+/g, '')
   .trim();
 
@@ -599,11 +599,9 @@ function parseCsvRows(csvText) {
       } else if (ch === ',') {
         row.push(cell);
         cell = '';
-      } else if (ch === '
-') {
+      } else if (ch === '\r') {
         continue;
-      } else if (ch === '
-') {
+      } else if (ch === '\n') {
         row.push(cell);
         rows.push(row);
         row = [];
@@ -981,8 +979,8 @@ async function drawMap(force = false) {
         const coreMatches = dbDistByCore.get(adm2Core(mp2)) || [];
         if (coreMatches.length === 1) return coreMatches[0];
         if (coreMatches.length > 1) {
-          const isKota = /^KOTA/i.test(mp2);
-          return coreMatches.find(d => isKota ? /^KOTA/i.test(d) : !/^KOTA/i.test(d)) || coreMatches[0];
+          const isKota = /^KOTA /i.test(mp2);
+          return coreMatches.find(d => isKota ? /^KOTA /i.test(d) : !/^KOTA /i.test(d)) || coreMatches[0];
         }
         return mp2;
       };
@@ -1030,10 +1028,10 @@ async function drawMap(force = false) {
           return true;
         }
 
-        const geoHasKota = /KOTA/.test(gExact);
-        const geoHasKab = /(KAB|KABUPATEN)/.test(gExact);
+        const geoHasKota = / KOTA /.test(gExact);
+        const geoHasKab = / (KAB|KABUPATEN) /.test(gExact);
         if (geoHasKota || geoHasKab) {
-          const explicit = candidates.find(c => geoHasKota ? /^KOTA/i.test(c) : !/^KOTA/i.test(c));
+          const explicit = candidates.find(c => geoHasKota ? /^KOTA /i.test(c) : !/^KOTA /i.test(c));
           if (explicit) {
             featureToMp2.set(f, explicit);
             return true;
@@ -1052,8 +1050,8 @@ async function drawMap(force = false) {
             const sortedByArea = sameNameFeatures
               .map(feat => ({ feat, area: turf.area(feat) }))
               .sort((a, b) => a.area - b.area);
-            const kotaName = candidates.find(c => /^KOTA/i.test(c));
-            const kabName = candidates.find(c => !/^KOTA/i.test(c));
+            const kotaName = candidates.find(c => /^KOTA /i.test(c));
+            const kabName = candidates.find(c => !/^KOTA /i.test(c));
             if (kotaName && kabName) {
               featureToMp2.set(sortedByArea[0].feat, kotaName);
               featureToMp2.set(sortedByArea[1].feat, kabName);
