@@ -4,6 +4,7 @@ const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclP
 // MAP CONFIGURATION FROM index_dashTB (38 Provinces GeoJSON + geoBoundaries + Relation Sheet)
 // ============================================================================
 const RELATION_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1OdGIng8-62Nm8NwNUm3wOT_GVBsMjad03e23Vftuc7M/gviz/tq?tqx=out:csv&gid=0';
+const MAPPIVOT_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1wzvKNeXv5fnHmTCCEFa5oBZUHP3B5SxBaYyjlHKlr4M/gviz/tq?tqx=out:csv&gid=213814933';
 
 const ADM1_URLS = [
   'https://raw.githubusercontent.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces/main/GeoJSON/indonesia-38-provinces.geojson',
@@ -198,6 +199,7 @@ const state = {
 
 // Map State (exact index_dashTB structure)
 let relationRows = [];
+let mapPivotRows = [];
 let clickedProvince = null;
 let clickedDistrict = null;
 let leafletMap = null;
@@ -498,10 +500,11 @@ async function loadDashboardData(silent = false, forceReloadRelations = false) {
     listParams.set('page', '1');
     listParams.set('limit', '5000');
 
-    const [dashRes, listRes, freshRelations] = await Promise.all([
+    const [dashRes, listRes, freshRelations, freshMapPivot] = await Promise.all([
       fetch(`${API_URL}?${dashParams.toString()}`),
       fetch(`${API_URL}?${listParams.toString()}`),
-      loadRelationTable(forceReloadRelations)
+      loadRelationTable(forceReloadRelations),
+      loadMapPivotTable(forceReloadRelations)
     ]);
 
     const dashJson = await dashRes.json();
@@ -510,6 +513,7 @@ async function loadDashboardData(silent = false, forceReloadRelations = false) {
     if (listJson.error) throw new Error(listJson.error);
 
     relationRows = freshRelations;
+    mapPivotRows = freshMapPivot;
     state.dashboardData = dashJson.dashboard;
     state.allFilteredRows = listJson.data || [];
 
@@ -595,7 +599,8 @@ function parseCsvRows(csvText) {
       } else if (ch === ',') {
         row.push(cell);
         cell = '';
-      } else if (ch === '') {
+      } else if (ch === '
+') {
         continue;
       } else if (ch === '
 ') {
@@ -628,6 +633,37 @@ async function loadRelationTable(forceFetch = false) {
       adm2: String(cols[3] || '').trim()
     }))
     .filter(r => r.mp1 && r.mp2);
+}
+
+async function loadMapPivotTable(forceFetch = false) {
+  if (!forceFetch && mapPivotRows.length) return mapPivotRows;
+  const res = await fetch(MAPPIVOT_SHEET_CSV_URL, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Sheet mappivot HTTP ' + res.status);
+  const parsed = parseCsvRows(await res.text());
+  if (!parsed.length) return [];
+
+  const headerRow = parsed[0].map(h => String(h || '').trim().toLowerCase());
+  const provIdx = headerRow.findIndex(h => h === 'provinsi');
+  const distIdx = headerRow.findIndex(h => h === 'kab./kota' || h === 'kab/kota');
+  const valIdx = headerRow.findIndex(h => h === 'jumlahsertifikat' || h === 'jumlah sertifikat' || h.includes('sertifikat'));
+
+  const cProv = provIdx >= 0 ? provIdx : 0;
+  const cDist = distIdx >= 0 ? distIdx : 1;
+  const cVal = valIdx >= 0 ? valIdx : 2;
+
+  let lastProv = '';
+  return parsed.slice(1)
+    .map(cols => {
+      const rawProv = String(cols[cProv] || '').trim();
+      if (rawProv && rawProv !== '-' && !/^grand total$/i.test(rawProv)) {
+        lastProv = rawProv;
+      }
+      const p = rawProv || lastProv;
+      const d = String(cols[cDist] || '').trim();
+      const count = parseFloat(String(cols[cVal] || '0').replace(/[^0-9.-]+/g, '')) || 0;
+      return { p, d, count };
+    })
+    .filter(r => r.p && r.p !== '-' && !/^grand total$/i.test(r.p) && !/^total$/i.test(r.d) && r.count > 0);
 }
 
 const shape = f => {
@@ -749,6 +785,14 @@ function renderScopedKpis() {
   const in90 = new Date(today);
   in90.setDate(today.getDate() + 90);
 
+  const hasDetailFilter = Boolean(
+    document.getElementById('filterSearch').value.trim() ||
+    document.getElementById('filterPermodalan').value ||
+    document.getElementById('filterJenis').value ||
+    document.getElementById('filterKategori').value ||
+    document.getElementById('filterExp').value
+  );
+
   const scoped = state.allFilteredRows.filter(r => {
     const p = String(r['Provinsi'] ?? r[6] ?? '').trim();
     const d = String(r['Kab./Kota'] ?? r[7] ?? '').trim();
@@ -756,6 +800,16 @@ function renderScopedKpis() {
     if (clickedDistrict && d !== clickedDistrict && keyNorm(d) !== keyNorm(clickedDistrict)) return false;
     return true;
   });
+
+  const pivotScopedTotal = (!hasDetailFilter && mapPivotRows.length)
+    ? mapPivotRows
+        .filter(r => {
+          if (clickedProvince && r.p !== clickedProvince && provKey(r.p) !== provKey(clickedProvince)) return false;
+          if (clickedDistrict && r.d !== clickedDistrict && keyNorm(r.d) !== keyNorm(clickedDistrict)) return false;
+          return true;
+        })
+        .reduce((sum, r) => sum + r.count, 0)
+    : null;
 
   let active = 0, soon = 0, expired = 0, nominal = 0;
   scoped.forEach(r => {
@@ -773,7 +827,8 @@ function renderScopedKpis() {
     }
   });
 
-  document.getElementById('kpiTotal').textContent = scoped.length.toLocaleString('id-ID');
+  const displayTotal = pivotScopedTotal !== null ? pivotScopedTotal : scoped.length;
+  document.getElementById('kpiTotal').textContent = displayTotal.toLocaleString('id-ID');
   document.getElementById('kpiActive').textContent = active.toLocaleString('id-ID');
   document.getElementById('kpiExpiring').textContent = soon.toLocaleString('id-ID');
   document.getElementById('kpiExpired').textContent = expired.toLocaleString('id-ID');
@@ -826,19 +881,34 @@ async function drawMap(force = false) {
   document.getElementById('mapNote').textContent = tr.loadingBoundaries;
 
   try {
-    relationRows = await loadRelationTable(false);
+    [relationRows, mapPivotRows] = await Promise.all([
+      loadRelationTable(false),
+      loadMapPivotTable(false)
+    ]);
     if (run !== mapRun) return;
 
     const provinces = await boundaries('ADM1');
     if (run !== mapRun) return;
 
-    // Normalize sheet records using Column G ('Provinsi') and Column H ('Kab./Kota')
-    const dataRecords = state.allFilteredRows
-      .map(r => ({
-        p: String(r['Provinsi'] ?? r[6] ?? '').trim(),
-        d: String(r['Kab./Kota'] ?? r[7] ?? '').trim()
-      }))
-      .filter(r => r.p && r.p !== '-');
+    const hasDetailFilter = Boolean(
+      document.getElementById('filterSearch').value.trim() ||
+      document.getElementById('filterPermodalan').value ||
+      document.getElementById('filterJenis').value ||
+      document.getElementById('filterKategori').value ||
+      document.getElementById('filterExp').value
+    );
+
+    // Primary source: 'mappivot' sheet (Provinsi, Kab./Kota, JumlahSertifikat)
+    // Falls back to filtered detail records only when attribute filters (search/permodalan/kategori/exp) are active
+    const dataRecords = (!hasDetailFilter && mapPivotRows.length)
+      ? mapPivotRows
+      : state.allFilteredRows
+          .map(r => ({
+            p: String(r['Provinsi'] ?? r[6] ?? '').trim(),
+            d: String(r['Kab./Kota'] ?? r[7] ?? '').trim(),
+            count: 1
+          }))
+          .filter(r => r.p && r.p !== '-');
 
     const adm1ToMp1 = new Map();
     const mp1ToAdm1 = new Map();
@@ -1003,12 +1073,12 @@ async function drawMap(force = false) {
 
     currentMatchFn = match;
 
-    // Aggregate counts by Column G ('p' - Provinsi) when National, or Column H ('d' - Kab./Kota) when Province selected
+    // Aggregate JumlahSertifikat by Provinsi (National) or Kab./Kota (Province selected)
     const vals = new Map();
     scope.forEach(r => {
       const k = isNational ? r.p : r.d;
-      if (!k || k === '-') return;
-      vals.set(k, (vals.get(k) || 0) + 1);
+      if (!k || k === '-' || /^total$/i.test(k)) return;
+      vals.set(k, (vals.get(k) || 0) + (Number.isFinite(r.count) ? r.count : 1));
     });
 
     const nums = [...vals.values()].filter(Number.isFinite);
