@@ -1,18 +1,14 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclPKIAP2G1oDe9ipV-d7DF_z4umE7Z113r4XZXI2C7xSkSJ/exec';
 
 // ============================================================================
-// GEOJSON SOURCES FOR INDONESIA ADM1 (PROVINCE - COL G) & ADM2 (KAB/KOTA - COL H)
+// MAP CONFIGURATION FROM index_dashTB (38 Provinces GeoJSON + geoBoundaries + Relation Sheet)
 // ============================================================================
-const GEOJSON_SOURCES = {
-  adm1: [
-    'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json',
-    'https://raw.githubusercontent.com/ans-4175/peta-indonesia-geojson/master/indonesia-prov.geojson'
-  ],
-  adm2: [
-    'https://raw.githubusercontent.com/yusufsyaifudin/wilayah-indonesia/master/data/geojson/kabupaten.geojson',
-    'https://raw.githubusercontent.com/ans-4175/peta-indonesia-geojson/master/indonesia-kab.geojson'
-  ]
-};
+const RELATION_SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/1OdGIng8-62Nm8NwNUm3wOT_GVBsMjad03e23Vftuc7M/gviz/tq?tqx=out:csv&gid=0';
+
+const ADM1_URLS = [
+  'https://raw.githubusercontent.com/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces/main/GeoJSON/indonesia-38-provinces.geojson',
+  'https://cdn.jsdelivr.net/gh/denyherianto/indonesia-geojson-topojson-maps-with-38-provinces@main/GeoJSON/indonesia-38-provinces.geojson'
+];
 
 // ============================================================================
 // BILINGUAL DICTIONARY (ID / EN)
@@ -44,11 +40,21 @@ const I18N = {
     kpiExpiringSub: 'Perlu pemantauan perpanjangan',
     kpiExpired: 'Kadaluarsa',
     kpiExpiredSub: 'Melewati tanggal berakhir',
-    mapTitle: 'Peta Sebaran IDAK (ADM1 Provinsi & ADM2 Kab./Kota)',
-    mapSubtitle: 'Agregasi otomatis dari Kolom G (Provinsi) & Kolom H (Kab./Kota) — Klik wilayah untuk drill-down',
-    btnAdm1: 'ADM1 Provinsi (Col G)',
-    btnAdm2: 'ADM2 Kab./Kota (Col H)',
-    btnAllProv: 'Semua Provinsi',
+    mapHeading: 'Distribusi',
+    nationalBadge: 'NASIONAL',
+    resetMapBtn: 'Reset',
+    resetMapTitle: 'Reset pilihan peta',
+    loadingMap: 'Memuat peta...',
+    loadingBoundaries: 'Memuat batas wilayah...',
+    mapNoteInitial: 'Klik wilayah pada peta untuk menyoroti ringkasan indikator.',
+    mapNoteClickProv: 'Klik provinsi pada peta untuk melihat angka ringkasan. ',
+    mapNoteClickDist: 'Klik kabupaten/kota pada peta untuk melihat angka ringkasan. ',
+    mapMatchedText: (m, v) => `${m} dari ${v} wilayah data cocok dengan batas peta.`,
+    mapUnmatchedPrefix: ' Belum cocok: ',
+    mapLegendSuffix: '- Abu-abu: data tidak tersedia / nama tidak cocok',
+    mapUnavailable: msg => `Peta tidak tersedia: ${msg}. Gunakan tabel rincian wilayah.`,
+    leafletUnavailable: 'Leaflet tidak tersedia. Periksa koneksi internet.',
+    mapTooltipMetric: 'Total IDAK',
     chartProvinsi: 'Top 10 Provinsi Persebaran IDAK',
     chartKategori: 'Distribusi Kategori Alat Kesehatan',
     chartPermohonan: 'Berdasarkan Jenis Permohonan & Permodalan',
@@ -115,11 +121,21 @@ const I18N = {
     kpiExpiringSub: 'Requires renewal follow-up',
     kpiExpired: 'Expired',
     kpiExpiredSub: 'Past expiration date',
-    mapTitle: 'IDAK Geographic Distribution Map (ADM1 Province & ADM2 Regency/City)',
-    mapSubtitle: 'Aggregated from Column G (Province) & Column H (Regency/City) — Click region to drill down',
-    btnAdm1: 'ADM1 Province (Col G)',
-    btnAdm2: 'ADM2 Regency/City (Col H)',
-    btnAllProv: 'All Provinces',
+    mapHeading: 'Distribution',
+    nationalBadge: 'NATIONAL',
+    resetMapBtn: 'Reset',
+    resetMapTitle: 'Reset map selection',
+    loadingMap: 'Loading map...',
+    loadingBoundaries: 'Loading administrative boundaries...',
+    mapNoteInitial: 'Click an area on the map to highlight indicator summary.',
+    mapNoteClickProv: 'Click a province on the map to view summary figures. ',
+    mapNoteClickDist: 'Click a district/city on the map to view summary figures. ',
+    mapMatchedText: (m, v) => `${m} of ${v} data regions matched map boundaries.`,
+    mapUnmatchedPrefix: ' Unmatched: ',
+    mapLegendSuffix: '- Gray: data unavailable / unmatched name',
+    mapUnavailable: msg => `Map unavailable: ${msg}. Use the regional breakdown table.`,
+    leafletUnavailable: 'Leaflet is unavailable. Please check your internet connection.',
+    mapTooltipMetric: 'Total IDAK',
     chartProvinsi: 'Top 10 Provinces by IDAK Distribution',
     chartKategori: 'Medical Device Category Distribution',
     chartPermohonan: 'By Application Type & Capital Status',
@@ -173,23 +189,31 @@ const state = {
   total: 0,
   totalPages: 1,
   currentRows: [],
+  allFilteredRows: [],
   dashboardData: null,
   crudMode: 'create',
   editingId: null,
   charts: {}
 };
 
-const mapState = {
-  map: null,
-  geoLayer: null,
-  legendControl: null,
-  level: 'adm1', // 'adm1' (Column G) | 'adm2' (Column H)
-  adm1Geo: null,
-  adm2Geo: null,
-  countsAdm1: {},
-  countsAdm2: {},
-  countsAdm2Loose: {}
-};
+// Map State (exact index_dashTB structure)
+let relationRows = [];
+let clickedProvince = null;
+let clickedDistrict = null;
+let leafletMap = null;
+let layer = null;
+let currentMatchFn = null;
+let currentColorFn = null;
+let currentValsMap = null;
+let currentFitBounds = null;
+let mapResizeObserver = null;
+let boundaryCache = {};
+let pending = {};
+let mapRun = 0;
+let lastExtent = '';
+
+const fmtNum = x => x == null ? '-' : new Intl.NumberFormat(state.lang === 'en' ? 'en-US' : 'id-ID', { maximumFractionDigits: 2 }).format(x);
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 
 // ============================================================================
 // INITIALIZATION
@@ -198,7 +222,6 @@ document.addEventListener('DOMContentLoaded', () => {
   renderLangFlag();
   applyLanguage();
   bindEvents();
-  initIdakMap();
   initLoad();
 });
 
@@ -223,6 +246,7 @@ function bindEvents() {
     renderLangFlag();
     applyLanguage();
     if (state.dashboardData) renderCharts(state.dashboardData);
+    if (state.activeTab === 'dashboard') drawMap(false);
     renderTable();
   });
 
@@ -245,10 +269,10 @@ function bindEvents() {
     }
   });
 
-  document.getElementById('btnRefresh').addEventListener('click', () => refreshAll());
+  document.getElementById('btnRefresh').addEventListener('click', () => refreshAll(true));
   document.getElementById('mobReload').addEventListener('click', () => {
     mobilePopup.classList.add('hidden');
-    refreshAll();
+    refreshAll(true);
   });
 
   document.getElementById('btnExportXlsx').addEventListener('click', () => exportCurrentXlsx());
@@ -272,7 +296,15 @@ function bindEvents() {
     }, 400);
   });
 
-  ['filterProvinsi', 'filterPermodalan', 'filterJenis', 'filterKategori', 'filterExp'].forEach(id => {
+  document.getElementById('filterProvinsi').addEventListener('change', () => {
+    clickedProvince = null;
+    clickedDistrict = null;
+    lastExtent = '';
+    state.page = 1;
+    refreshActiveView();
+  });
+
+  ['filterPermodalan', 'filterJenis', 'filterKategori', 'filterExp'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
       state.page = 1;
       refreshActiveView();
@@ -286,24 +318,22 @@ function bindEvents() {
     document.getElementById('filterJenis').value = '';
     document.getElementById('filterKategori').value = '';
     document.getElementById('filterExp').value = '';
+    clickedProvince = null;
+    clickedDistrict = null;
+    lastExtent = '';
     state.page = 1;
-    if (mapState.map) {
-      mapState.map.setView([-2.5, 118.0], 5);
-      mapState.level = 'adm1';
-      document.getElementById('btnLevelAdm1').classList.add('active');
-      document.getElementById('btnLevelAdm2').classList.remove('active');
-    }
     refreshActiveView();
   });
 
-  // Map Level Switchers
-  document.getElementById('btnLevelAdm1').addEventListener('click', () => switchMapLevel('adm1'));
-  document.getElementById('btnLevelAdm2').addEventListener('click', () => switchMapLevel('adm2'));
-  document.getElementById('btnMapResetZoom').addEventListener('click', () => {
-    document.getElementById('filterProvinsi').value = '';
-    if (mapState.map) mapState.map.setView([-2.5, 118.0], 5);
-    switchMapLevel('adm1');
-    refreshActiveView();
+  // Reset Map Selection Button (from index_dashTB)
+  document.getElementById('resetMap').addEventListener('click', () => {
+    if (!clickedProvince && !clickedDistrict) return;
+    clickedProvince = null;
+    clickedDistrict = null;
+    updateMapBadge();
+    renderScopedKpis();
+    updateMapHighlight();
+    if (currentFitBounds) fitMapTightly(currentFitBounds);
   });
 
   document.getElementById('pageSizeSelect').addEventListener('change', (e) => {
@@ -369,6 +399,8 @@ function applyLanguage() {
     const key = el.dataset.i18nPlaceholder;
     if (dict[key]) el.placeholder = dict[key];
   });
+  document.getElementById('resetMap').title = dict.resetMapTitle;
+  updateMapBadge();
 }
 
 // ============================================================================
@@ -388,8 +420,8 @@ function switchTab(tabName) {
   document.getElementById('view-dashboard').classList.toggle('hidden', tabName !== 'dashboard');
   document.getElementById('view-data').classList.toggle('hidden', tabName !== 'data');
 
-  if (tabName === 'dashboard' && mapState.map) {
-    setTimeout(() => mapState.map.invalidateSize(), 120);
+  if (tabName === 'dashboard' && leafletMap && currentFitBounds && currentFitBounds.isValid()) {
+    setTimeout(() => fitMapTightly(currentFitBounds), 100);
   }
 
   refreshActiveView();
@@ -414,18 +446,18 @@ function getFilterParams() {
   return params;
 }
 
-async function refreshActiveView() {
+async function refreshActiveView(forceReloadRelations = false) {
   if (state.activeTab === 'dashboard') {
-    await loadDashboardData();
+    await loadDashboardData(false, forceReloadRelations);
   } else {
     await loadTableData();
   }
 }
 
-async function refreshAll() {
+async function refreshAll(forceReloadRelations = false) {
   setLoading(true);
   try {
-    await Promise.all([loadDashboardData(true), loadTableData(true)]);
+    await Promise.all([loadDashboardData(true, forceReloadRelations), loadTableData(true)]);
   } finally {
     setLoading(false);
   }
@@ -455,18 +487,34 @@ function populateSelect(selectId, items) {
   });
 }
 
-async function loadDashboardData(silent = false) {
+async function loadDashboardData(silent = false, forceReloadRelations = false) {
   if (!silent) setLoading(true);
   try {
-    const params = getFilterParams();
-    params.set('action', 'dashboard');
-    const res = await fetch(`${API_URL}?${params.toString()}`);
-    const json = await res.json();
-    if (json.error) throw new Error(json.error);
+    const dashParams = getFilterParams();
+    dashParams.set('action', 'dashboard');
 
-    state.dashboardData = json.dashboard;
-    renderDashboard(json.dashboard);
-    await updateMapAggregations();
+    const listParams = getFilterParams();
+    listParams.set('action', 'list');
+    listParams.set('page', '1');
+    listParams.set('limit', '5000');
+
+    const [dashRes, listRes, freshRelations] = await Promise.all([
+      fetch(`${API_URL}?${dashParams.toString()}`),
+      fetch(`${API_URL}?${listParams.toString()}`),
+      loadRelationTable(forceReloadRelations)
+    ]);
+
+    const dashJson = await dashRes.json();
+    const listJson = await listRes.json();
+    if (dashJson.error) throw new Error(dashJson.error);
+    if (listJson.error) throw new Error(listJson.error);
+
+    relationRows = freshRelations;
+    state.dashboardData = dashJson.dashboard;
+    state.allFilteredRows = listJson.data || [];
+
+    renderDashboard(dashJson.dashboard);
+    await drawMap(true);
   } catch (err) {
     showToast(`Dashboard Error: ${err.message}`);
   } finally {
@@ -498,247 +546,538 @@ async function loadTableData(silent = false) {
 }
 
 // ============================================================================
-// ADM1 (COLUMN G) & ADM2 (COLUMN H) CHOROPLETH MAP ENGINE
+// MAP ENGINE (EXACT index_dashTB CONFIGURATION FOR ADM1 COL G & ADM2 COL H)
 // ============================================================================
-function normalizeRegionName(str, level = 'adm1') {
-  if (!str) return '';
-  let s = String(str).toUpperCase()
-    .replace(/[.,\-()/]/g, ' ')
-    .replace(/PROVINSI|PROV/g, '')
+const keyNorm = s => String(s || '')
+  .normalize('NFD')
+  .replace(/[̀-ͯ]/g, '')
+  .toUpperCase()
+  .replace(/[^A-Z0-9 ]/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+const provKey = s => {
+  const n = keyNorm(s)
     .replace(/DAERAH ISTIMEWA/g, 'DI')
-    .replace(/DAERAH KHUSUS IBUKOTA/g, 'DKI')
-    .replace(/KEPULAUAN|KEP/g, 'KEPULAUAN')
-    .replace(/SUMATERA/g, 'SUMATRA')
+    .replace(/PROVINSI/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+  if (n === 'DIY' || n === 'DI YOGYAKARTA' || n === 'YOGYAKARTA') return 'DI YOGYAKARTA';
+  if (n === 'JAKARTA' || n === 'DKI JAKARTA') return 'DKI JAKARTA';
+  if (n === 'BANGKA BELITUNG' || n === 'KEPULAUAN BANGKA BELITUNG' || n === 'KEP BANGKA BELITUNG') return 'KEPULAUAN BANGKA BELITUNG';
+  if (n === 'MALUT' || n === 'MALUKU UTARA') return 'MALUKU UTARA';
+  return n;
+};
 
-  if (level === 'adm2') {
-    s = s.replace(/KABUPATEN/g, 'KAB');
-  }
-  return s;
-}
+const adm2Core = s => keyNorm(s)
+  .replace(/(KABUPATEN|KAB|KOTA|CITY|REGENCY|ADMINISTRASI|ADMINISTRATIF|ADM)/g, ' ')
+  .replace(/KEP/g, 'KEPULAUAN')
+  .replace(/\s+/g, '')
+  .trim();
 
-function getFeatureRegionName(props, level) {
-  if (!props) return '';
-  if (level === 'adm1') {
-    return props.Propinsi || props.PROVINSI || props.WADMPR || props.NAME_1 || props.shapeName || '';
-  }
-  return props.KAB_KOTA || props.WADMKK || props.NAME_2 || props.alt_name || props.shapeName || '';
-}
-
-function getFeatureParentProv(props) {
-  if (!props) return '';
-  return props.Propinsi || props.PROVINSI || props.WADMPR || props.NAME_1 || '';
-}
-
-function initIdakMap() {
-  const mapEl = document.getElementById('idakMap');
-  if (!mapEl || mapState.map) return;
-
-  mapState.map = L.map('idakMap', {
-    center: [-2.5, 118.0],
-    zoom: 5,
-    minZoom: 4
-  });
-
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 18
-  }).addTo(mapState.map);
-
-  mapState.legendControl = L.control({ position: 'bottomright' });
-  mapState.legendControl.onAdd = function () {
-    const div = L.DomUtil.create('div', 'map-legend');
-    const grades = [0, 1, 5, 15, 30, 60, 120];
-    div.innerHTML = '<strong>Jumlah IDAK</strong><br>';
-    for (let i = 0; i < grades.length; i++) {
-      const from = grades[i];
-      const to = grades[i + 1];
-      div.innerHTML +=
-        `<i style="background:${getChoroplethColor(from + (to ? 0.1 : 1))}"></i> ` +
-        `${from}${to ? '&ndash;' + to : '+'}<br>`;
-    }
-    return div;
-  };
-  mapState.legendControl.addTo(mapState.map);
-}
-
-async function fetchGeoJsonWithFallback(urls) {
-  for (const url of urls) {
-    try {
-      const res = await fetch(url);
-      if (res.ok) return await res.json();
-    } catch (e) {
-      // Try next mirror
-    }
-  }
-  throw new Error('Gagal memuat layer GeoJSON.');
-}
-
-function switchMapLevel(level) {
-  mapState.level = level;
-  document.getElementById('btnLevelAdm1').classList.toggle('active', level === 'adm1');
-  document.getElementById('btnLevelAdm2').classList.toggle('active', level === 'adm2');
-  renderGeoJsonLayer();
-}
-
-function getChoroplethColor(count) {
-  return count > 120 ? '#004d40' :
-         count > 60  ? '#00695c' :
-         count > 30  ? '#00796b' :
-         count > 15  ? '#009688' :
-         count > 5   ? '#4db6ac' :
-         count > 0   ? '#b2dfdb' :
-                       '#f1f5f9';
-}
-
-async function updateMapAggregations() {
-  initIdakMap();
-
-  const params = getFilterParams();
-  params.set('action', 'list');
-  params.set('page', '1');
-  params.set('limit', '2000');
-
-  const res = await fetch(`${API_URL}?${params.toString()}`);
-  const json = await res.json();
-  const rows = json.data || [];
-
-  const countsAdm1 = {};
-  const countsAdm2 = {};
-  const countsAdm2Loose = {};
-
-  rows.forEach(row => {
-    // Column G: Provinsi
-    const rawProv = row['Provinsi'] ?? row[6];
-    const normProv = normalizeRegionName(rawProv, 'adm1');
-    if (normProv && normProv !== '-') {
-      countsAdm1[normProv] = (countsAdm1[normProv] || 0) + 1;
-    }
-
-    // Column H: Kab./Kota
-    const rawKab = row['Kab./Kota'] ?? row[7];
-    const normKab = normalizeRegionName(rawKab, 'adm2');
-    if (normKab && normKab !== '-') {
-      countsAdm2[normKab] = (countsAdm2[normKab] || 0) + 1;
-      const bareKab = normKab.replace(/^(KAB|KOTA)\s+/, '');
-      countsAdm2Loose[bareKab] = (countsAdm2Loose[bareKab] || 0) + 1;
-    }
-  });
-
-  mapState.countsAdm1 = countsAdm1;
-  mapState.countsAdm2 = countsAdm2;
-  mapState.countsAdm2Loose = countsAdm2Loose;
-
-  await renderGeoJsonLayer();
-}
-
-function getRegionCount(rawName, level) {
-  const normName = normalizeRegionName(rawName, level);
-  if (level === 'adm1') {
-    return mapState.countsAdm1[normName] || 0;
-  }
-  if (mapState.countsAdm2[normName] !== undefined) {
-    return mapState.countsAdm2[normName];
-  }
-  const bare = normName.replace(/^(KAB|KOTA)\s+/, '');
-  return mapState.countsAdm2Loose[bare] || 0;
-}
-
-async function renderGeoJsonLayer() {
-  if (!mapState.map) return;
-
-  const isAdm1 = mapState.level === 'adm1';
-  const rawSelectedProv = document.getElementById('filterProvinsi').value;
-  const selectedProv = normalizeRegionName(rawSelectedProv, 'adm1');
-
-  const regionBadge = document.getElementById('mapActiveRegionBadge');
-  if (rawSelectedProv) {
-    regionBadge.textContent = rawSelectedProv;
-    regionBadge.classList.remove('hidden');
-  } else {
-    regionBadge.classList.add('hidden');
-  }
-
-  document.getElementById('btnMapResetZoom').classList.toggle('hidden', isAdm1 && !selectedProv);
-
-  if (isAdm1 && !mapState.adm1Geo) {
-    mapState.adm1Geo = await fetchGeoJsonWithFallback(GEOJSON_SOURCES.adm1);
-  } else if (!isAdm1 && !mapState.adm2Geo) {
-    mapState.adm2Geo = await fetchGeoJsonWithFallback(GEOJSON_SOURCES.adm2);
-  }
-
-  if (mapState.geoLayer) {
-    mapState.map.removeLayer(mapState.geoLayer);
-  }
-
-  const sourceGeo = isAdm1 ? mapState.adm1Geo : mapState.adm2Geo;
-
-  mapState.geoLayer = L.geoJSON(sourceGeo, {
-    filter: (feature) => {
-      if (!isAdm1 && selectedProv) {
-        const parent = normalizeRegionName(getFeatureParentProv(feature.properties), 'adm1');
-        return !parent || parent === selectedProv;
+function parseCsvRows(csvText) {
+  const rows = [];
+  let row = [], cell = '', inQuotes = false;
+  for (let i = 0; i < csvText.length; i++) {
+    const ch = csvText[i];
+    if (inQuotes) {
+      if (ch === '"' && csvText[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cell += ch;
       }
-      return true;
-    },
-    style: (feature) => {
-      const rawName = getFeatureRegionName(feature.properties, mapState.level);
-      const count = getRegionCount(rawName, mapState.level);
-      return {
-        fillColor: getChoroplethColor(count),
-        weight: isAdm1 ? 1.2 : 0.85,
-        opacity: 1,
-        color: '#ffffff',
-        fillOpacity: 0.86
-      };
-    },
-    onEachFeature: (feature, layer) => {
-      const rawName = getFeatureRegionName(feature.properties, mapState.level);
-      const normName = normalizeRegionName(rawName, mapState.level);
-      const count = getRegionCount(rawName, mapState.level);
-      const colTag = isAdm1 ? 'ADM1 • Kolom G' : 'ADM2 • Kolom H';
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        row.push(cell);
+        cell = '';
+      } else if (ch === '') {
+        continue;
+      } else if (ch === '
+') {
+        row.push(cell);
+        rows.push(row);
+        row = [];
+        cell = '';
+      } else {
+        cell += ch;
+      }
+    }
+  }
+  if (cell.length || row.length) {
+    row.push(cell);
+    rows.push(row);
+  }
+  return rows;
+}
 
-      layer.bindTooltip(
-        `<div style="font-size:10px;color:#64748b;font-weight:600">${colTag}</div>` +
-        `<strong>${escapeHtml(rawName)}</strong><br/>Total IDAK: <b>${count.toLocaleString('id-ID')}</b>`,
-        { sticky: true, className: 'map-tooltip' }
-      );
+async function loadRelationTable(forceFetch = false) {
+  if (!forceFetch && relationRows.length) return relationRows;
+  const res = await fetch(RELATION_SHEET_CSV_URL, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Tabel relasi peta HTTP ' + res.status);
+  const parsed = parseCsvRows(await res.text());
+  return parsed.slice(1)
+    .map(cols => ({
+      mp1: String(cols[0] || '').trim(),
+      mp2: String(cols[1] || '').trim(),
+      adm1: String(cols[2] || '').trim(),
+      adm2: String(cols[3] || '').trim()
+    }))
+    .filter(r => r.mp1 && r.mp2);
+}
 
-      layer.on({
-        mouseover: (e) => {
-          e.target.setStyle({ weight: 2.5, color: '#0f172a', fillOpacity: 0.96 });
-          e.target.bringToFront();
-        },
-        mouseout: (e) => {
-          mapState.geoLayer.resetStyle(e.target);
-        },
-        click: (e) => {
-          mapState.map.fitBounds(e.target.getBounds(), { padding: [24, 24] });
-          if (isAdm1) {
-            const provSelect = document.getElementById('filterProvinsi');
-            const matchedOpt = Array.from(provSelect.options).find(
-              opt => normalizeRegionName(opt.value, 'adm1') === normName
-            );
-            if (matchedOpt) {
-              provSelect.value = matchedOpt.value;
-              mapState.level = 'adm2';
-              document.getElementById('btnLevelAdm1').classList.remove('active');
-              document.getElementById('btnLevelAdm2').classList.add('active');
-              refreshActiveView();
+const shape = f => {
+  const p = f?.properties || {};
+  return p.PROVINSI || p.provinsi || p.shapeName || p.name || p.WADMPR || '';
+};
+
+const districtShape = f => {
+  const p = f?.properties || {};
+  return p.shapeName || p.WADMKK || p.KAB_KOTA || p.NAME_2 || p.name || shape(f);
+};
+
+async function fetchJson(url, timeoutMs = 20000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    if (!res.ok) throw new Error('GeoJSON HTTP ' + res.status);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function boundaries(level) {
+  if (boundaryCache[level]) return boundaryCache[level];
+  if (!pending[level]) {
+    pending[level] = (async () => {
+      if (level === 'ADM1') {
+        for (const url of ADM1_URLS) {
+          try {
+            const data = await fetchJson(url);
+            if (Array.isArray(data?.features) && data.features.length) {
+              return boundaryCache.ADM1 = data.features;
             }
-          } else {
-            document.getElementById('filterSearch').value = rawName;
-            switchTab('data');
+          } catch (err) {
+            console.warn('ADM1 mirror failed:', url, err);
           }
         }
-      });
-    }
-  }).addTo(mapState.map);
+      }
 
-  if (!isAdm1 && selectedProv && mapState.geoLayer.getBounds().isValid()) {
-    mapState.map.fitBounds(mapState.geoLayer.getBounds(), { padding: [24, 24] });
+      const meta = await fetchJson('https://www.geoboundaries.org/api/current/gbOpen/IDN/' + level + '/');
+      const geoUrl = meta.simplifiedGeometryGeoJSON || meta.gjDownloadURL;
+      if (!geoUrl) throw new Error('URL GeoJSON ' + level + ' tidak ditemukan');
+      const data = await fetchJson(geoUrl, 30000);
+      if (!Array.isArray(data?.features) || !data.features.length) {
+        throw new Error('Format GeoJSON ' + level + ' tidak valid');
+      }
+      return boundaryCache[level] = data.features;
+    })().finally(() => delete pending[level]);
+  }
+  return pending[level];
+}
+
+function fitMapTightly(bounds) {
+  if (!leafletMap || !bounds || !bounds.isValid()) return;
+  currentFitBounds = bounds;
+  requestAnimationFrame(() => {
+    if (!leafletMap || !currentFitBounds || !currentFitBounds.isValid()) return;
+    leafletMap.invalidateSize({ animate: false });
+    leafletMap.fitBounds(currentFitBounds, { padding: [0, 0], animate: false });
+  });
+}
+
+function updateMapBadge() {
+  const selectedProv = document.getElementById('filterProvinsi').value;
+  const isNational = !selectedProv;
+  const hasMapClick = Boolean(clickedProvince || clickedDistrict);
+
+  const resetBtn = document.getElementById('resetMap');
+  const badge = document.getElementById('mapBadge');
+  if (resetBtn) resetBtn.disabled = !hasMapClick;
+
+  if (badge) {
+    if (clickedDistrict) {
+      badge.textContent = clickedDistrict;
+    } else if (clickedProvince) {
+      badge.textContent = clickedProvince;
+    } else {
+      badge.textContent = isNational ? I18N[state.lang].nationalBadge : selectedProv;
+    }
+  }
+}
+
+function isFeatureSelected(name, selectedProv) {
+  if (!name) return false;
+  return !selectedProv ? name === clickedProvince : name === clickedDistrict;
+}
+
+function updateMapHighlight() {
+  if (!layer || !currentMatchFn) return;
+  const selectedProv = document.getElementById('filterProvinsi').value;
+  const borderDefault = cssVar('--map-border') || '#cbd5e1';
+  layer.setStyle(feat => {
+    const k = currentMatchFn(feat);
+    const selected = isFeatureSelected(k, selectedProv);
+    const style = { color: selected ? '#E4872D' : borderDefault, weight: selected ? 3 : 1 };
+    if (currentColorFn && currentValsMap) {
+      style.fillColor = currentColorFn(currentValsMap.get(k));
+    }
+    return style;
+  });
+}
+
+// Updates KPI cards when a province or Kab./Kota is clicked on the map
+function renderScopedKpis() {
+  if (!clickedProvince && !clickedDistrict && state.dashboardData) {
+    const kpis = state.dashboardData.kpis || {};
+    document.getElementById('kpiTotal').textContent = (kpis.totalRecords || 0).toLocaleString('id-ID');
+    document.getElementById('kpiActive').textContent = (kpis.activeCertificates || 0).toLocaleString('id-ID');
+    document.getElementById('kpiExpiring').textContent = (kpis.expiringWithin90Days || 0).toLocaleString('id-ID');
+    document.getElementById('kpiExpired').textContent = (kpis.expiredCertificates || 0).toLocaleString('id-ID');
+    document.getElementById('kpiNominal').textContent = `PNBP: Rp ${(kpis.totalNominalPNBP || 0).toLocaleString('id-ID')}`;
+    return;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const in90 = new Date(today);
+  in90.setDate(today.getDate() + 90);
+
+  const scoped = state.allFilteredRows.filter(r => {
+    const p = String(r['Provinsi'] ?? r[6] ?? '').trim();
+    const d = String(r['Kab./Kota'] ?? r[7] ?? '').trim();
+    if (clickedProvince && p !== clickedProvince && provKey(p) !== provKey(clickedProvince)) return false;
+    if (clickedDistrict && d !== clickedDistrict && keyNorm(d) !== keyNorm(clickedDistrict)) return false;
+    return true;
+  });
+
+  let active = 0, soon = 0, expired = 0, nominal = 0;
+  scoped.forEach(r => {
+    const nom = Number(String(r['Nominal'] || 0).replace(/[^\d.-]/g, ''));
+    if (Number.isFinite(nom)) nominal += nom;
+
+    const expStr = r['Tgl Exp'];
+    if (expStr && expStr !== '-') {
+      const expDate = new Date(expStr);
+      if (!isNaN(expDate)) {
+        if (expDate < today) expired++;
+        else if (expDate <= in90) soon++;
+        else active++;
+      }
+    }
+  });
+
+  document.getElementById('kpiTotal').textContent = scoped.length.toLocaleString('id-ID');
+  document.getElementById('kpiActive').textContent = active.toLocaleString('id-ID');
+  document.getElementById('kpiExpiring').textContent = soon.toLocaleString('id-ID');
+  document.getElementById('kpiExpired').textContent = expired.toLocaleString('id-ID');
+  document.getElementById('kpiNominal').textContent = `PNBP: Rp ${nominal.toLocaleString('id-ID')}`;
+}
+
+async function drawMap(force = false) {
+  const tr = I18N[state.lang];
+  const run = ++mapRun;
+  const selectedProv = document.getElementById('filterProvinsi').value;
+  const isNational = !selectedProv;
+
+  updateMapBadge();
+
+  if (!window.L) {
+    document.getElementById('mapNote').textContent = tr.leafletUnavailable;
+    return;
+  }
+
+  if (!leafletMap) {
+    const mapEl = document.getElementById('map');
+    mapEl.textContent = '';
+    leafletMap = L.map(mapEl, {
+      attributionControl: true,
+      zoomControl: false,
+      dragging: false,
+      tap: false,
+      zoomSnap: 0,
+      zoomDelta: 0.25,
+      scrollWheelZoom: false,
+      doubleClickZoom: false,
+      touchZoom: false,
+      boxZoom: false,
+      keyboard: false,
+      bounceAtZoomLimits: false
+    }).setView([-2.5, 118], 4.5);
+    leafletMap.attributionControl.addAttribution('Batas: 38 Provinsi GeoJSON / geoBoundaries');
+
+    if (window.ResizeObserver && !mapResizeObserver) {
+      mapResizeObserver = new ResizeObserver(() => {
+        if (leafletMap && currentFitBounds && currentFitBounds.isValid()) {
+          leafletMap.invalidateSize({ animate: false });
+          leafletMap.fitBounds(currentFitBounds, { padding: [0, 0], animate: false });
+        }
+      });
+      mapResizeObserver.observe(mapEl);
+    }
+  }
+
+  document.getElementById('mapNote').textContent = tr.loadingBoundaries;
+
+  try {
+    relationRows = await loadRelationTable(false);
+    if (run !== mapRun) return;
+
+    const provinces = await boundaries('ADM1');
+    if (run !== mapRun) return;
+
+    // Normalize sheet records using Column G ('Provinsi') and Column H ('Kab./Kota')
+    const dataRecords = state.allFilteredRows
+      .map(r => ({
+        p: String(r['Provinsi'] ?? r[6] ?? '').trim(),
+        d: String(r['Kab./Kota'] ?? r[7] ?? '').trim()
+      }))
+      .filter(r => r.p && r.p !== '-');
+
+    const adm1ToMp1 = new Map();
+    const mp1ToAdm1 = new Map();
+    const dbProvByKey = new Map();
+    dataRecords.forEach(r => {
+      dbProvByKey.set(keyNorm(r.p), r.p);
+      dbProvByKey.set(provKey(r.p), r.p);
+    });
+
+    relationRows.forEach(r => {
+      if (!r.mp1) return;
+      const actualDbProv = dbProvByKey.get(keyNorm(r.mp1)) || dbProvByKey.get(provKey(r.mp1)) || r.mp1;
+      adm1ToMp1.set(keyNorm(r.mp1), actualDbProv);
+      adm1ToMp1.set(provKey(r.mp1), actualDbProv);
+      if (r.adm1) {
+        adm1ToMp1.set(keyNorm(r.adm1), actualDbProv);
+        adm1ToMp1.set(provKey(r.adm1), actualDbProv);
+        mp1ToAdm1.set(keyNorm(r.mp1), r.adm1);
+        mp1ToAdm1.set(provKey(r.mp1), r.adm1);
+      }
+    });
+
+    let features, scope, match, provinceExtent;
+
+    if (isNational) {
+      features = provinces;
+      scope = dataRecords;
+      match = f => {
+        const raw = shape(f);
+        return adm1ToMp1.get(keyNorm(raw)) || adm1ToMp1.get(provKey(raw)) || dbProvByKey.get(provKey(raw)) || null;
+      };
+    } else {
+      const selNorm = keyNorm(selectedProv);
+      const selCanon = provKey(selectedProv);
+      const targetAdm1 = mp1ToAdm1.get(selNorm) || mp1ToAdm1.get(selCanon) || selectedProv;
+      const targetAdm1Norm = keyNorm(targetAdm1);
+      const targetAdm1Canon = provKey(targetAdm1);
+
+      const pf = provinces.find(f => {
+        const raw = shape(f);
+        const gNorm = keyNorm(raw);
+        const gCanon = provKey(raw);
+        return gNorm === targetAdm1Norm ||
+               gCanon === targetAdm1Canon ||
+               gCanon === selCanon ||
+               adm1ToMp1.get(gNorm) === selectedProv ||
+               adm1ToMp1.get(gCanon) === selectedProv;
+      });
+      if (!pf) throw Error('Batas provinsi belum tersedia untuk ' + selectedProv);
+
+      const districtsGeo = await boundaries('ADM2');
+      if (run !== mapRun) return;
+
+      scope = dataRecords.filter(r => r.p === selectedProv || provKey(r.p) === selCanon);
+      const provRelations = relationRows.filter(r => keyNorm(r.mp1) === selNorm || provKey(r.mp1) === selCanon);
+
+      const dbDistByExact = new Map();
+      const dbDistByCore = new Map();
+      scope.forEach(r => {
+        if (!r.d || r.d === '-') return;
+        dbDistByExact.set(keyNorm(r.d), r.d);
+        const c = adm2Core(r.d);
+        if (!dbDistByCore.has(c)) dbDistByCore.set(c, []);
+        if (!dbDistByCore.get(c).includes(r.d)) dbDistByCore.get(c).push(r.d);
+      });
+
+      const resolveDbDistrict = mp2 => {
+        const exact = dbDistByExact.get(keyNorm(mp2));
+        if (exact) return exact;
+        const coreMatches = dbDistByCore.get(adm2Core(mp2)) || [];
+        if (coreMatches.length === 1) return coreMatches[0];
+        if (coreMatches.length > 1) {
+          const isKota = /^KOTA/i.test(mp2);
+          return coreMatches.find(d => isKota ? /^KOTA/i.test(d) : !/^KOTA/i.test(d)) || coreMatches[0];
+        }
+        return mp2;
+      };
+
+      const adm2ProvinceSets = new Map();
+      relationRows.forEach(r => {
+        const pCanon = provKey(r.mp1);
+        const keys = new Set([keyNorm(r.adm2), keyNorm(r.mp2), adm2Core(r.adm2), adm2Core(r.mp2)].filter(Boolean));
+        keys.forEach(k => {
+          if (!adm2ProvinceSets.has(k)) adm2ProvinceSets.set(k, new Set());
+          adm2ProvinceSets.get(k).add(pCanon);
+        });
+      });
+
+      const adm2ToMp2List = new Map();
+      provRelations.forEach(r => {
+        const resolvedDistrict = resolveDbDistrict(r.mp2);
+        const keys = new Set([keyNorm(r.adm2), keyNorm(r.mp2), adm2Core(r.adm2), adm2Core(r.mp2)].filter(Boolean));
+        keys.forEach(k => {
+          if (!adm2ToMp2List.has(k)) adm2ToMp2List.set(k, []);
+          if (!adm2ToMp2List.get(k).includes(resolvedDistrict)) adm2ToMp2List.get(k).push(resolvedDistrict);
+        });
+      });
+
+      const featureToMp2 = new WeakMap();
+      features = districtsGeo.filter(f => {
+        const rawGeo = districtShape(f);
+        const gExact = keyNorm(rawGeo);
+        const gCore = adm2Core(rawGeo);
+        const candidates = adm2ToMp2List.get(gExact) || adm2ToMp2List.get(gCore);
+        if (!candidates || !candidates.length) return false;
+
+        const lookupKey = adm2ToMp2List.has(gExact) ? gExact : gCore;
+        const sharedAcrossProvinces = (adm2ProvinceSets.get(lookupKey)?.size || 0) > 1;
+        if (sharedAcrossProvinces && window.turf) {
+          try {
+            if (!turf.booleanPointInPolygon(turf.pointOnFeature(f), pf)) return false;
+          } catch {
+            return false;
+          }
+        }
+
+        if (candidates.length === 1) {
+          featureToMp2.set(f, candidates[0]);
+          return true;
+        }
+
+        const geoHasKota = /KOTA/.test(gExact);
+        const geoHasKab = /(KAB|KABUPATEN)/.test(gExact);
+        if (geoHasKota || geoHasKab) {
+          const explicit = candidates.find(c => geoHasKota ? /^KOTA/i.test(c) : !/^KOTA/i.test(c));
+          if (explicit) {
+            featureToMp2.set(f, explicit);
+            return true;
+          }
+        }
+
+        if (window.turf) {
+          const sameNameFeatures = districtsGeo.filter(feat => {
+            const fg = districtShape(feat);
+            if (keyNorm(fg) !== gExact && adm2Core(fg) !== gCore) return false;
+            if (!sharedAcrossProvinces) return true;
+            try { return turf.booleanPointInPolygon(turf.pointOnFeature(feat), pf); }
+            catch { return false; }
+          });
+          if (sameNameFeatures.length === 2) {
+            const sortedByArea = sameNameFeatures
+              .map(feat => ({ feat, area: turf.area(feat) }))
+              .sort((a, b) => a.area - b.area);
+            const kotaName = candidates.find(c => /^KOTA/i.test(c));
+            const kabName = candidates.find(c => !/^KOTA/i.test(c));
+            if (kotaName && kabName) {
+              featureToMp2.set(sortedByArea[0].feat, kotaName);
+              featureToMp2.set(sortedByArea[1].feat, kabName);
+              return featureToMp2.has(f);
+            }
+          }
+        }
+
+        featureToMp2.set(f, candidates[0]);
+        return true;
+      });
+
+      match = f => featureToMp2.get(f) || null;
+      if (!features.length) throw Error('Batas kabupaten/kota tidak ditemukan untuk ' + selectedProv);
+      provinceExtent = L.geoJSON(pf).getBounds().extend(L.geoJSON(features).getBounds());
+    }
+
+    currentMatchFn = match;
+
+    // Aggregate counts by Column G ('p' - Provinsi) when National, or Column H ('d' - Kab./Kota) when Province selected
+    const vals = new Map();
+    scope.forEach(r => {
+      const k = isNational ? r.p : r.d;
+      if (!k || k === '-') return;
+      vals.set(k, (vals.get(k) || 0) + 1);
+    });
+
+    const nums = [...vals.values()].filter(Number.isFinite);
+    const max = Math.max(0, ...nums) || 1;
+    const color = v => v == null ? (cssVar('--map-empty') || '#e2e8f0') : v / max > 0.66 ? '#007376' : v / max > 0.33 ? '#16AF97' : (cssVar('--map-low') || '#cceae8');
+
+    currentValsMap = vals;
+    currentColorFn = color;
+
+    const matched = new Set();
+    if (layer) layer.remove();
+
+    const borderDefault = cssVar('--map-border') || '#cbd5e1';
+    layer = L.geoJSON(features, {
+      style: feature => {
+        const n = match(feature);
+        if (n) matched.add(n);
+        const selected = isFeatureSelected(n, selectedProv);
+        return {
+          fillColor: color(vals.get(n)),
+          fillOpacity: 0.88,
+          color: selected ? '#E4872D' : borderDefault,
+          weight: selected ? 3 : 1
+        };
+      },
+      onEachFeature: (feature, l) => {
+        const n = match(feature);
+        const v = vals.get(n);
+        const displayLabel = n || (isNational ? shape(feature) : districtShape(feature));
+        l.bindTooltip(
+          escapeHtml(displayLabel) + '<br>' +
+          escapeHtml(tr.mapTooltipMetric) + ': ' + escapeHtml(fmtNum(v))
+        );
+        l.on('click', () => {
+          if (!n) return;
+          if (isNational) {
+            clickedProvince = clickedProvince === n ? null : n;
+            clickedDistrict = null;
+          } else {
+            clickedProvince = selectedProv;
+            clickedDistrict = clickedDistrict === n ? null : n;
+          }
+          renderScopedKpis();
+          updateMapBadge();
+          updateMapHighlight();
+        });
+      }
+    }).addTo(leafletMap);
+
+    const extent = isNational ? 'NASIONAL' : 'PROV:' + selectedProv;
+    const bounds = provinceExtent || layer.getBounds();
+    if (force || extent !== lastExtent || !currentFitBounds) {
+      fitMapTightly(bounds);
+      lastExtent = extent;
+    }
+
+    const missing = [...vals.keys()].filter(n => !matched.has(n));
+    document.getElementById('mapLegend').innerHTML = '<span>0</span><i></i><span>' + escapeHtml(fmtNum(max)) + '</span><span>' + escapeHtml(tr.mapLegendSuffix) + '</span>';
+    document.getElementById('mapNote').textContent =
+      (isNational ? tr.mapNoteClickProv : tr.mapNoteClickDist) +
+      tr.mapMatchedText(matched.size, vals.size) +
+      (missing.length ? tr.mapUnmatchedPrefix + missing.join(', ') + '.' : '');
+  } catch (e) {
+    if (run !== mapRun) return;
+    if (layer) { layer.remove(); layer = null; }
+    lastExtent = '';
+    currentFitBounds = null;
+    document.getElementById('mapLegend').textContent = '';
+    document.getElementById('mapNote').textContent = tr.mapUnavailable(e.message);
   }
 }
 
@@ -768,7 +1107,7 @@ function renderCharts(dash) {
       datasets: [{
         label: 'IDAK',
         data: topProv.map(p => p.count),
-        backgroundColor: '#00796b',
+        backgroundColor: '#007376',
         borderRadius: 6
       }]
     },
@@ -787,7 +1126,7 @@ function renderCharts(dash) {
       labels: Object.keys(katObj),
       datasets: [{
         data: Object.values(katObj),
-        backgroundColor: ['#00796b', '#10b981', '#0284c7', '#f59e0b', '#6366f1']
+        backgroundColor: ['#007376', '#16AF97', '#0284c7', '#E4872D', '#6366f1']
       }]
     },
     options: {
@@ -808,7 +1147,7 @@ function renderCharts(dash) {
       datasets: [{
         label: 'Jumlah',
         data: combinedValues,
-        backgroundColor: combinedLabels.map((_, idx) => idx < Object.keys(jpObj).length ? '#0f766e' : '#0369a1'),
+        backgroundColor: combinedLabels.map((_, idx) => idx < Object.keys(jpObj).length ? '#007376' : '#16AF97'),
         borderRadius: 6
       }]
     },
@@ -828,8 +1167,8 @@ function renderCharts(dash) {
       datasets: [{
         label: 'Terbit',
         data: sortedYears.map(y => yrObj[y]),
-        borderColor: '#00796b',
-        backgroundColor: 'rgba(0, 121, 107, 0.12)',
+        borderColor: '#007376',
+        backgroundColor: 'rgba(0, 115, 118, 0.12)',
         fill: true,
         tension: 0.3
       }]
@@ -1029,7 +1368,7 @@ async function handleCrudSubmit(e) {
 
     document.getElementById('crudModal').classList.add('hidden');
     showToast(state.crudMode === 'create' ? I18N[state.lang].toastSaved : I18N[state.lang].toastUpdated);
-    await refreshAll();
+    await refreshAll(true);
   } catch (err) {
     showToast(`Error: ${err.message}`);
   } finally {
@@ -1056,7 +1395,7 @@ window.confirmDeleteRecord = async function(rowIndex) {
     if (json.error) throw new Error(json.error);
 
     showToast(I18N[state.lang].toastDeleted);
-    await refreshAll();
+    await refreshAll(true);
   } catch (err) {
     showToast(`Delete Error: ${err.message}`);
   } finally {
