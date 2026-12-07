@@ -181,7 +181,23 @@ async function initLoad() {
 // EVENT BINDINGS
 // ============================================================================
 function bindEvents() {
-  document.getElementById('langToggle').addEventListener('click', () => {
+  const toggleLangHandler = () => {
+    state.lang = state.lang === 'id' ? 'en' : 'id';
+    renderLangFlag();
+    applyLanguage();
+    if (state.dashboardData) renderCharts(state.dashboardData);
+    renderTable();
+  };
+  document.getElementById('langToggle').addEventListener('click', toggleLangHandler);
+  const mobLangBtn = document.getElementById('mobLang');
+  if (mobLangBtn) {
+    mobLangBtn.addEventListener('click', () => {
+      mobilePopup.classList.add('hidden');
+      toggleLangHandler();
+    });
+  }
+  if (false) {
+    (() => {
     state.lang = state.lang === 'id' ? 'en' : 'id';
     renderLangFlag();
     applyLanguage();
@@ -801,9 +817,9 @@ function setLoading(isLoading) {
 function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
-  toast.classList.remove('hidden');
+  toast.classList.add('show');
   clearTimeout(toast._timer);
-  toast._timer = setTimeout(() => toast.classList.add('hidden'), 3500);
+  toast._timer = setTimeout(() => toast.classList.remove('show'), 3500);
 }
 
 function escapeHtml(str) {

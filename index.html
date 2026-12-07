@@ -6,60 +6,68 @@
   <title>IDAK Monitor — Direktorat Produksi dan Distribusi Alat Kesehatan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <!-- Floating Glassmorphism Language Toggle -->
-  <button id="langToggle" class="glass-pill floating-lang" type="button" aria-label="Switch Language">
-    <span id="langFlag" class="flag-circle" aria-hidden="true"></span>
-    <span id="langCode">ID</span>
-  </button>
-
-  <!-- Unified Glass Header -->
-  <header class="app-header">
+  <!-- Top Sticky Header Shell (style-teal.css pattern) -->
+  <header class="site-header">
     <div class="header-inner">
-      <div class="brand">
-        <div class="brand-dot"></div>
-        <div>
-          <h1 data-i18n="appTitle">IDAK Monitor</h1>
-          <p class="subtitle" data-i18n="appSubtitle">Sistem Pemantauan Izin Distribusi Alat Kesehatan</p>
+      <div class="header-left">
+        <div class="brand-lockup">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title"><span class="brand-accent">IDAK</span> Monitor</span>
+            <span class="brand-subtitle" data-i18n="appSubtitle">SISTEM PEMANTAUAN IZIN DISTRIBUSI ALAT KESEHATAN</span>
+          </div>
         </div>
-      </div>
 
-      <!-- Desktop Navigation Tabs & Actions -->
-      <nav class="nav-tabs" id="desktopNav" role="tablist">
-        <button class="tab-btn active" data-tab="dashboard" role="tab" aria-selected="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-          <span data-i18n="tabDashboard">Dashboard</span>
-        </button>
-        <button class="tab-btn" data-tab="data" role="tab" aria-selected="false">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
-          <span data-i18n="tabData">Data &amp; CRUD</span>
-        </button>
-      </nav>
+        <div class="header-divider"></div>
+
+        <!-- Desktop Navigation Tabs -->
+        <nav class="header-nav" id="desktopNav" role="tablist">
+          <button class="nav-tab active" data-tab="dashboard" role="tab" aria-selected="true" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+            <span data-i18n="tabDashboard">Dashboard</span>
+          </button>
+          <button class="nav-tab" data-tab="data" role="tab" aria-selected="false" type="button">
+            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+            <span data-i18n="tabData">Data &amp; CRUD</span>
+          </button>
+        </nav>
+      </div>
 
       <div class="header-actions" id="desktopActions">
         <button id="btnRefresh" class="btn btn-secondary" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
           <span data-i18n="btnReload">Muat Ulang Data</span>
         </button>
         <button id="btnExportXlsx" class="btn btn-dark" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           <span data-i18n="btnExport">Download XLSX</span>
         </button>
         <button id="btnOpenCreate" class="btn btn-primary" type="button">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
           <span data-i18n="btnAdd">Tambah Data</span>
+        </button>
+
+        <!-- Consistent Shape Language Toggle Button -->
+        <button id="langToggle" class="btn btn-lang" type="button" aria-label="Switch Language">
+          <span id="langFlag" class="flag-circle" aria-hidden="true"></span>
+          <span id="langCode">ID</span>
         </button>
       </div>
 
-      <!-- Mobile / Tablet Hamburger Button -->
-      <button id="mobileMenuBtn" class="glass-pill hamburger-btn" type="button" aria-label="Menu">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-      </button>
+      <!-- Mobile / Tablet Right Controls (Language Toggle + Hamburger with identical 36px height & 8px radius) -->
+      <div class="mobile-header-controls">
+        <button id="mobileMenuBtn" class="btn btn-secondary icon-only-btn" type="button" aria-label="Menu">
+          <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
     </div>
 
     <!-- Floating Autofit Mobile Popup Menu -->
@@ -80,16 +88,22 @@
       <button id="mobExport" class="popup-item" type="button">
         <span data-i18n="btnExport">Download XLSX</span>
       </button>
+      <hr class="popup-divider" />
+      <button id="mobLang" class="popup-item" type="button">
+        <span id="mobLangLabel">Bahasa: ID / EN</span>
+      </button>
     </div>
   </header>
 
-  <main class="container">
-    <!-- Shared Global Filter Bar -->
-    <section class="filter-panel">
+  <main class="page-shell">
+    <!-- Shared Global Filter Toolbar Card -->
+    <section class="controls filter-toolbar">
       <div class="filter-grid">
         <div class="search-box">
-          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          <input type="text" id="filterSearch" data-i18n-placeholder="searchPlaceholder" placeholder="Cari perusahaan, no. permohonan, NIB, produk..." />
+          <span class="search-icon">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </span>
+          <input type="search" id="filterSearch" data-i18n-placeholder="searchPlaceholder" placeholder="Cari perusahaan, no. permohonan, NIB, produk..." />
         </div>
 
         <select id="filterProvinsi" aria-label="Provinsi">
@@ -115,13 +129,13 @@
           <option value="expired" data-i18n="expExpired">Kadaluarsa</option>
         </select>
 
-        <button id="btnResetFilters" class="btn btn-ghost" type="button" data-i18n="btnReset">Reset</button>
+        <button id="btnResetFilters" class="btn btn-secondary" type="button" data-i18n="btnReset">Reset</button>
       </div>
     </section>
 
     <!-- Loading Indicator -->
     <div id="loadingOverlay" class="loader-bar hidden">
-      <div class="circle-spinner"></div>
+      <div class="spinner"></div>
       <span data-i18n="loadingText">Memuat data dari server...</span>
     </div>
 
@@ -129,46 +143,80 @@
     <!-- TAB 1: DASHBOARD VIEW (KPIs + CHARTS ONLY)                            -->
     <!-- ===================================================================== -->
     <section id="view-dashboard" class="tab-view active">
-      <!-- KPI Cards -->
-      <div class="kpi-grid">
-        <article class="card kpi-card">
-          <span class="kpi-label" data-i18n="kpiTotal">Total Sertifikat / Permohonan</span>
-          <strong class="kpi-value" id="kpiTotal">—</strong>
-          <span class="kpi-sub" id="kpiNominal">PNBP: Rp 0</span>
+      <!-- KPI Strip (Single-Elevation style-teal.css Cards) -->
+      <div class="kpi-strip">
+        <article class="kpi-card highlight">
+          <div class="kpi-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          </div>
+          <div class="kpi-meta">
+            <span class="kpi-label" data-i18n="kpiTotal">Total Sertifikat / Permohonan</span>
+            <strong class="kpi-value" id="kpiTotal">—</strong>
+            <span class="kpi-sub" id="kpiNominal">PNBP: Rp 0</span>
+          </div>
         </article>
-        <article class="card kpi-card">
-          <span class="kpi-label" data-i18n="kpiActive">Sertifikat Aktif</span>
-          <strong class="kpi-value text-emerald" id="kpiActive">—</strong>
-          <span class="kpi-sub" data-i18n="kpiActiveSub">Masa berlaku masih aktif</span>
+
+        <article class="kpi-card lime">
+          <div class="kpi-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <div class="kpi-meta">
+            <span class="kpi-label" data-i18n="kpiActive">Sertifikat Aktif</span>
+            <strong class="kpi-value text-emerald" id="kpiActive">—</strong>
+            <span class="kpi-sub" data-i18n="kpiActiveSub">Masa berlaku masih aktif</span>
+          </div>
         </article>
-        <article class="card kpi-card">
-          <span class="kpi-label" data-i18n="kpiExpiring">Akan Kadaluarsa (≤ 90 Hari)</span>
-          <strong class="kpi-value text-amber" id="kpiExpiring">—</strong>
-          <span class="kpi-sub" data-i18n="kpiExpiringSub">Perlu pemantauan perpanjangan</span>
+
+        <article class="kpi-card amber">
+          <div class="kpi-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <div class="kpi-meta">
+            <span class="kpi-label" data-i18n="kpiExpiring">Akan Kadaluarsa (≤ 90 Hari)</span>
+            <strong class="kpi-value text-amber" id="kpiExpiring">—</strong>
+            <span class="kpi-sub" data-i18n="kpiExpiringSub">Perlu pemantauan perpanjangan</span>
+          </div>
         </article>
-        <article class="card kpi-card">
-          <span class="kpi-label" data-i18n="kpiExpired">Kadaluarsa</span>
-          <strong class="kpi-value text-rose" id="kpiExpired">—</strong>
-          <span class="kpi-sub" data-i18n="kpiExpiredSub">Melewati tanggal berakhir</span>
+
+        <article class="kpi-card danger">
+          <div class="kpi-icon">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+          </div>
+          <div class="kpi-meta">
+            <span class="kpi-label" data-i18n="kpiExpired">Kadaluarsa</span>
+            <strong class="kpi-value text-rose" id="kpiExpired">—</strong>
+            <span class="kpi-sub" data-i18n="kpiExpiredSub">Melewati tanggal berakhir</span>
+          </div>
         </article>
       </div>
 
       <!-- Charts Grid -->
       <div class="charts-grid">
-        <article class="card chart-card">
-          <h3 data-i18n="chartProvinsi">Top 10 Provinsi Persebaran IDAK</h3>
+        <article class="surface-card chart-card">
+          <div class="card-head">
+            <h3 data-i18n="chartProvinsi">Top 10 Provinsi Persebaran IDAK</h3>
+          </div>
           <div class="chart-wrap"><canvas id="chartProvinsi"></canvas></div>
         </article>
-        <article class="card chart-card">
-          <h3 data-i18n="chartKategori">Distribusi Kategori Alat Kesehatan</h3>
+
+        <article class="surface-card chart-card">
+          <div class="card-head">
+            <h3 data-i18n="chartKategori">Distribusi Kategori Alat Kesehatan</h3>
+          </div>
           <div class="chart-wrap"><canvas id="chartKategori"></canvas></div>
         </article>
-        <article class="card chart-card">
-          <h3 data-i18n="chartPermohonan">Berdasarkan Jenis Permohonan &amp; Permodalan</h3>
+
+        <article class="surface-card chart-card">
+          <div class="card-head">
+            <h3 data-i18n="chartPermohonan">Berdasarkan Jenis Permohonan &amp; Permodalan</h3>
+          </div>
           <div class="chart-wrap"><canvas id="chartPermohonan"></canvas></div>
         </article>
-        <article class="card chart-card">
-          <h3 data-i18n="chartTahun">Tren Penerbitan per Tahun</h3>
+
+        <article class="surface-card chart-card">
+          <div class="card-head">
+            <h3 data-i18n="chartTahun">Tren Penerbitan per Tahun</h3>
+          </div>
           <div class="chart-wrap"><canvas id="chartTahun"></canvas></div>
         </article>
       </div>
@@ -192,7 +240,7 @@
       </div>
 
       <div class="table-wrapper">
-        <table id="idakTable">
+        <table id="idakTable" class="data-grid-table">
           <thead>
             <tr>
               <th class="sticky-col col-no">No</th>
@@ -219,23 +267,29 @@
       <!-- Pagination Footer -->
       <div class="pagination-bar">
         <button id="btnPrevPage" class="btn btn-secondary" type="button" disabled>&larr; <span data-i18n="prev">Sebelumnya</span></button>
-        <span id="pageIndicator" class="page-indicator">1 / 1</span>
+        <span id="pageIndicator" class="period-badge">1 / 1</span>
         <button id="btnNextPage" class="btn btn-secondary" type="button" disabled><span data-i18n="next">Berikutnya</span> &rarr;</button>
       </div>
     </section>
+
+    <footer class="site-footer">
+      <p class="site-footer-text">Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan Republik Indonesia</p>
+    </footer>
   </main>
 
   <!-- ======================================================================= -->
-  <!-- DETAIL INSPECTOR DRAWER / MODAL                                         -->
+  <!-- DETAIL INSPECTOR MODAL                                                  -->
   <!-- ======================================================================= -->
   <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-panel modal-lg">
+    <div class="modal-card modal-lg">
       <div class="modal-header">
-        <div>
-          <h2 id="detailTitle">Detail Perusahaan</h2>
-          <p id="detailSubtitle" class="subtitle"></p>
+        <div class="modal-title">
+          <h3 id="detailTitle">Detail Perusahaan</h3>
+          <span id="detailSubtitle" class="is-mono"></span>
         </div>
-        <button class="icon-close" data-close="detailModal" type="button">&times;</button>
+        <button class="modal-close" data-close="detailModal" type="button" aria-label="Close">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body" id="detailBody"></div>
       <div class="modal-footer">
@@ -248,10 +302,14 @@
   <!-- CREATE / EDIT CRUD MODAL                                                -->
   <!-- ======================================================================= -->
   <div id="crudModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-panel modal-xl">
+    <div class="modal-card modal-xl">
       <div class="modal-header">
-        <h2 id="crudModalTitle" data-i18n="modalCreateTitle">Tambah Data IDAK</h2>
-        <button class="icon-close" data-close="crudModal" type="button">&times;</button>
+        <div class="modal-title">
+          <h3 id="crudModalTitle" data-i18n="modalCreateTitle">Tambah Data IDAK</h3>
+        </div>
+        <button class="modal-close" data-close="crudModal" type="button" aria-label="Close">
+          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
 
       <!-- Form Section Tabs -->
@@ -265,74 +323,74 @@
       <form id="crudForm" class="modal-body">
         <!-- Section 1: Company -->
         <div id="sec-company" class="form-section active">
-          <div class="form-grid">
-            <label><span data-i18n="lblNoPermohonan">Nomor Permohonan *</span><input type="text" name="Nomor Permohonan" required /></label>
-            <label><span data-i18n="lblNamaPerusahaan">Nama Perusahaan *</span><input type="text" name="Nama Perusahaan" required /></label>
-            <label><span>NIB</span><input type="text" name="NIB" /></label>
-            <label><span>NPWP</span><input type="text" name="NPWP" /></label>
-            <label><span data-i18n="lblDirektur">Direktur</span><input type="text" name="Direktur" /></label>
-            <label><span>PJT (Penanggung Jawab Teknis)</span><input type="text" name="PJT" /></label>
-            <label><span data-i18n="lblPermodalan">Status Permodalan</span>
+          <div class="form-grid-2">
+            <div class="form-group"><label data-i18n="lblNoPermohonan">Nomor Permohonan *</label><input type="text" name="Nomor Permohonan" required /></div>
+            <div class="form-group"><label data-i18n="lblNamaPerusahaan">Nama Perusahaan *</label><input type="text" name="Nama Perusahaan" required /></div>
+            <div class="form-group"><label>NIB</label><input type="text" name="NIB" /></div>
+            <div class="form-group"><label>NPWP</label><input type="text" name="NPWP" /></div>
+            <div class="form-group"><label data-i18n="lblDirektur">Direktur</label><input type="text" name="Direktur" /></div>
+            <div class="form-group"><label>PJT (Penanggung Jawab Teknis)</label><input type="text" name="PJT" /></div>
+            <div class="form-group"><label data-i18n="lblPermodalan">Status Permodalan</label>
               <select name="Status Permodalan">
                 <option value="">-</option>
                 <option value="PMDN">PMDN</option>
                 <option value="PMA">PMA</option>
               </select>
-            </label>
-            <label><span>Trader ID</span><input type="text" name="Trader ID" /></label>
-            <label><span>Email Kantor</span><input type="email" name="Email Kantor" /></label>
-            <label><span>Telp Kantor</span><input type="text" name="Telp Kantor" /></label>
-            <label><span>Nama User</span><input type="text" name="Nama User" /></label>
-            <label><span>Email User</span><input type="email" name="Email User" /></label>
-            <label><span>Telp User</span><input type="text" name="Telp User" /></label>
+            </div>
+            <div class="form-group"><label>Trader ID</label><input type="text" name="Trader ID" /></div>
+            <div class="form-group"><label>Email Kantor</label><input type="email" name="Email Kantor" /></div>
+            <div class="form-group"><label>Telp Kantor</label><input type="text" name="Telp Kantor" /></div>
+            <div class="form-group"><label>Nama User</label><input type="text" name="Nama User" /></div>
+            <div class="form-group"><label>Email User</label><input type="email" name="Email User" /></div>
+            <div class="form-group"><label>Telp User</label><input type="text" name="Telp User" /></div>
           </div>
         </div>
 
         <!-- Section 2: Locations -->
         <div id="sec-location" class="form-section hidden">
-          <div class="form-grid">
-            <label class="span-2"><span>Alamat Perusahaan</span><textarea name="Alamat Perusahaan" rows="2"></textarea></label>
-            <label><span>Provinsi</span><input type="text" name="Provinsi" /></label>
-            <label><span>Kab./Kota</span><input type="text" name="Kab./Kota" /></label>
+          <div class="form-grid-2">
+            <div class="form-group full-span"><label>Alamat Perusahaan</label><textarea name="Alamat Perusahaan" rows="2"></textarea></div>
+            <div class="form-group"><label>Provinsi</label><input type="text" name="Provinsi" /></div>
+            <div class="form-group"><label>Kab./Kota</label><input type="text" name="Kab./Kota" /></div>
 
-            <label class="span-2"><span>Alamat Gudang</span><textarea name="Alamat Gudang" rows="2"></textarea></label>
-            <label><span>Provinsi Gudang</span><input type="text" name="Provinsi Gudang" /></label>
-            <label><span>Kab./Kota Gudang</span><input type="text" name="Kab./Kota Gudang" /></label>
+            <div class="form-group full-span"><label>Alamat Gudang</label><textarea name="Alamat Gudang" rows="2"></textarea></div>
+            <div class="form-group"><label>Provinsi Gudang</label><input type="text" name="Provinsi Gudang" /></div>
+            <div class="form-group"><label>Kab./Kota Gudang</label><input type="text" name="Kab./Kota Gudang" /></div>
 
-            <label class="span-2"><span>Alamat Bengkel</span><textarea name="Alamat Bengkel" rows="2"></textarea></label>
-            <label><span>Provinsi Bengkel</span><input type="text" name="Provinsi Bengkel" /></label>
-            <label><span>Kab./Kota Bengkel</span><input type="text" name="Kab./Kota Bengkel" /></label>
+            <div class="form-group full-span"><label>Alamat Bengkel</label><textarea name="Alamat Bengkel" rows="2"></textarea></div>
+            <div class="form-group"><label>Provinsi Bengkel</label><input type="text" name="Provinsi Bengkel" /></div>
+            <div class="form-group"><label>Kab./Kota Bengkel</label><input type="text" name="Kab./Kota Bengkel" /></div>
           </div>
         </div>
 
         <!-- Section 3: License & Products -->
         <div id="sec-license" class="form-section hidden">
-          <div class="form-grid">
-            <label><span>Jenis Permohonan</span><input type="text" name="Jenis Permohonan" placeholder="Baru / Perubahan / Perpanjangan" /></label>
-            <label><span>Status Permohonan</span><input type="text" name="Status Permohonan" /></label>
-            <label><span>Nomor Sertifikat</span><input type="text" name="Nomor Sertifikat" /></label>
-            <label><span>ID Izin</span><input type="text" name="ID Izin" /></label>
-            <label><span>Tgl Terbit</span><input type="date" name="Tgl Terbit" /></label>
-            <label><span>Tgl Exp</span><input type="date" name="Tgl Exp" /></label>
-            <label><span>No CDAKB</span><input type="text" name="No CDAKB" /></label>
-            <label class="span-2"><span>Jenis Perubahan</span><textarea name="Jenis Perubahan" rows="2"></textarea></label>
-            <label class="span-2"><span>Kategori</span><textarea name="Kategori" rows="2" placeholder="Elektromedik Non Radiasi, Non Elektromedik Steril, ..."></textarea></label>
-            <label class="span-2"><span>Jenis Produk</span><textarea name="Jenis Produk" rows="3"></textarea></label>
+          <div class="form-grid-2">
+            <div class="form-group"><label>Jenis Permohonan</label><input type="text" name="Jenis Permohonan" placeholder="Baru / Perubahan / Perpanjangan" /></div>
+            <div class="form-group"><label>Status Permohonan</label><input type="text" name="Status Permohonan" /></div>
+            <div class="form-group"><label>Nomor Sertifikat</label><input type="text" name="Nomor Sertifikat" /></div>
+            <div class="form-group"><label>ID Izin</label><input type="text" name="ID Izin" /></div>
+            <div class="form-group"><label>Tgl Terbit</label><input type="date" name="Tgl Terbit" /></div>
+            <div class="form-group"><label>Tgl Exp</label><input type="date" name="Tgl Exp" /></div>
+            <div class="form-group"><label>No CDAKB</label><input type="text" name="No CDAKB" /></div>
+            <div class="form-group full-span"><label>Jenis Perubahan</label><textarea name="Jenis Perubahan" rows="2"></textarea></div>
+            <div class="form-group full-span"><label>Kategori</label><textarea name="Kategori" rows="2" placeholder="Elektromedik Non Radiasi, Non Elektromedik Steril, ..."></textarea></div>
+            <div class="form-group full-span"><label>Jenis Produk</label><textarea name="Jenis Produk" rows="3"></textarea></div>
           </div>
         </div>
 
         <!-- Section 4: Admin & Payment -->
         <div id="sec-admin" class="form-section hidden">
-          <div class="form-grid">
-            <label><span>Kode Billing</span><input type="text" name="Kode Billing" /></label>
-            <label><span>Nominal (Rp)</span><input type="number" name="Nominal" /></label>
-            <label><span>Nomor NTB</span><input type="text" name="Nomor NTB" /></label>
-            <label><span>Nomor NTPN</span><input type="text" name="Nomor NTPN" /></label>
-            <label><span>Tgl Bayar</span><input type="date" name="Tgl Bayar" /></label>
-            <label><span>Tgl SPB</span><input type="date" name="Tgl SPB" /></label>
-            <label><span>Tgl Pengajuan</span><input type="text" name="Tgl Pengajuan" placeholder="YYYY-MM-DD HH:mm:ss" /></label>
-            <label><span>Kirim TD 1</span><input type="text" name="Kirim TD 1" placeholder="YYYY-MM-DD HH:mm:ss" /></label>
-            <label><span>Kirim TD 2</span><input type="text" name="Kirim TD 2" placeholder="YYYY-MM-DD HH:mm:ss" /></label>
+          <div class="form-grid-2">
+            <div class="form-group"><label>Kode Billing</label><input type="text" name="Kode Billing" /></div>
+            <div class="form-group"><label>Nominal (Rp)</label><input type="number" name="Nominal" /></div>
+            <div class="form-group"><label>Nomor NTB</label><input type="text" name="Nomor NTB" /></div>
+            <div class="form-group"><label>Nomor NTPN</label><input type="text" name="Nomor NTPN" /></div>
+            <div class="form-group"><label>Tgl Bayar</label><input type="date" name="Tgl Bayar" /></div>
+            <div class="form-group"><label>Tgl SPB</label><input type="date" name="Tgl SPB" /></div>
+            <div class="form-group"><label>Tgl Pengajuan</label><input type="text" name="Tgl Pengajuan" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
+            <div class="form-group"><label>Kirim TD 1</label><input type="text" name="Kirim TD 1" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
+            <div class="form-group"><label>Kirim TD 2</label><input type="text" name="Kirim TD 2" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
           </div>
         </div>
 
@@ -345,7 +403,7 @@
   </div>
 
   <!-- Toast Notification -->
-  <div id="toast" class="toast hidden"></div>
+  <div id="toast" class="toast-banner"></div>
 
   <script src="app.js"></script>
 </body>
