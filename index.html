@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IDAK Monitor — Sistem Pemantauan Izin Distribusi Alat Kesehatan</title>
+  <title>MonIDAK — Sistem Pemantauan Izin Distribusi Alat Kesehatan</title>
   <link rel="icon" type="image/png" href="./favicon_med.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,7 +30,7 @@
             </svg>
           </div>
           <div class="brand-text">
-            <div class="brand-title"><span class="brand-accent">IDAK</span> <span data-i18n="appTitle">Monitor</span></div>
+            <div class="brand-title"><span class="brand-mon">Mon</span><span class="brand-accent">IDAK</span></div>
             <div class="brand-subtitle" data-i18n="appSubtitle">Sistem Pemantauan Izin Distribusi Alat Kesehatan</div>
           </div>
         </div>
@@ -60,10 +60,14 @@
 
           <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="data">
             <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+              <line x1="8" y1="6" x2="21" y2="6"></line>
+              <line x1="8" y1="12" x2="21" y2="12"></line>
+              <line x1="8" y1="18" x2="21" y2="18"></line>
+              <line x1="3" y1="6" x2="3.01" y2="6"></line>
+              <line x1="3" y1="12" x2="3.01" y2="12"></line>
+              <line x1="3" y1="18" x2="3.01" y2="18"></line>
             </svg>
-            <span data-i18n="tabEdit">Edit</span>
+            <span data-i18n="tabEdit">Daftar</span>
           </button>
         </nav>
       </div>
@@ -80,21 +84,14 @@
             <polyline points="7 10 12 15 17 10"></polyline>
             <line x1="12" y1="15" x2="12" y2="3"></line>
           </svg>
-          <span data-i18n="btnExport">Download XLSX</span>
+          <span data-i18n="btnExport">Download</span>
         </button>
         <button type="button" id="btnRefresh" class="btn btn-secondary">
-          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <svg class="ui-icon refresh-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polyline points="23 4 23 10 17 10"></polyline>
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
-          <span data-i18n="btnReload">Muat Ulang Data</span>
-        </button>
-        <button type="button" id="btnOpenCreate" class="btn btn-primary">
-          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="12" y1="5" x2="12" y2="19"></line>
-            <line x1="5" y1="12" x2="19" y2="12"></line>
-          </svg>
-          <span data-i18n="btnAdd">Tambah Data</span>
+          <span>Refresh</span>
         </button>
       </div>
 
@@ -111,17 +108,61 @@
     </div>
   </header>
 
-  <!-- Floating Autofit Mobile Popup Menu -->
+  <!-- Floating Autofit Mobile Popup Menu (< 1100px) -->
   <div id="mobileMenuPopup" class="glass-popup hidden" role="menu">
-    <button type="button" class="popup-item active" data-tab="dashboard" data-i18n="tabDashboard">Dashboard</button>
-    <button type="button" class="popup-item" data-tab="map" data-i18n="tabMap">Peta</button>
-    <button type="button" class="popup-item" data-tab="data" data-i18n="tabEdit">Edit</button>
+    <button type="button" class="popup-item active" data-tab="dashboard">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="3" y="3" width="7" height="9" rx="1"></rect>
+        <rect x="14" y="3" width="7" height="5" rx="1"></rect>
+        <rect x="14" y="12" width="7" height="9" rx="1"></rect>
+        <rect x="3" y="16" width="7" height="5" rx="1"></rect>
+      </svg>
+      <span data-i18n="tabDashboard">Dashboard</span>
+    </button>
+    <button type="button" class="popup-item" data-tab="map">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon>
+        <line x1="8" y1="2" x2="8" y2="18"></line>
+        <line x1="16" y1="6" x2="16" y2="22"></line>
+      </svg>
+      <span data-i18n="tabMap">Peta</span>
+    </button>
+    <button type="button" class="popup-item" data-tab="data">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <line x1="8" y1="6" x2="21" y2="6"></line>
+        <line x1="8" y1="12" x2="21" y2="12"></line>
+        <line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <span data-i18n="tabEdit">Daftar</span>
+    </button>
     <hr class="popup-divider" />
-    <button type="button" id="mobCreate" class="popup-item text-primary" data-i18n="btnAdd">Tambah Data</button>
-    <button type="button" id="mobReload" class="popup-item" data-i18n="btnReload">Muat Ulang Data</button>
-    <button type="button" id="mobExport" class="popup-item" data-i18n="btnExport">Download XLSX</button>
+    <button type="button" id="mobReload" class="popup-item">
+      <svg class="ui-icon refresh-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <polyline points="23 4 23 10 17 10"></polyline>
+        <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+      </svg>
+      <span>Refresh</span>
+    </button>
+    <button type="button" id="mobExport" class="popup-item">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+      <span data-i18n="btnExport">Download</span>
+    </button>
     <hr class="popup-divider" />
-    <button type="button" id="mobLang" class="popup-item">Bahasa: ID / EN</button>
+    <button type="button" id="mobLang" class="popup-item">
+      <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="2" y1="12" x2="22" y2="12"></line>
+        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+      </svg>
+      <span>Bahasa: ID / EN</span>
+    </button>
   </div>
 
   <!-- Main Workspace -->
@@ -385,14 +426,23 @@
     <section id="view-data" class="hidden">
       <div class="table-toolbar">
         <span id="tableMetaText">Menampilkan <span class="num">0–0</span> dari <span class="num">0</span> data</span>
-        <div class="page-size-wrap">
-          <label for="pageSizeSelect" data-i18n="rowsPerPage">Baris per halaman:</label>
-          <select id="pageSizeSelect">
-            <option value="25">25</option>
-            <option value="50" selected>50</option>
-            <option value="100">100</option>
-            <option value="200">200</option>
-          </select>
+        <div class="table-toolbar-actions">
+          <button type="button" id="btnOpenCreate" class="btn btn-disabled-locked" aria-disabled="true">
+            <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span data-i18n="btnAdd">Tambah Data</span>
+          </button>
+          <div class="page-size-wrap">
+            <label for="pageSizeSelect" data-i18n="rowsPerPage">Baris per halaman:</label>
+            <select id="pageSizeSelect">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+              <option value="200">200</option>
+            </select>
+          </div>
         </div>
       </div>
 

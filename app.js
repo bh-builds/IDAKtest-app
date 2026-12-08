@@ -25,9 +25,9 @@ const I18N = {
     appSubtitle: 'Sistem Pemantauan Izin Distribusi Alat Kesehatan',
     tabDashboard: 'Dashboard',
     tabMap: 'Peta',
-    tabEdit: 'Edit',
+    tabEdit: 'Daftar',
     btnReload: 'Muat Ulang Data',
-    btnExport: 'Download XLSX',
+    btnExport: 'Download',
     btnAdd: 'Tambah Data',
     searchPlaceholder: 'Cari perusahaan, no. permohonan, NIB, produk...',
     allProvinsi: 'Semua Provinsi',
@@ -103,16 +103,17 @@ const I18N = {
     toastSaved: 'Data berhasil disimpan.',
     toastUpdated: 'Data berhasil diperbarui.',
     toastDeleted: 'Data berhasil dihapus.',
-    toastExported: 'File XLSX berhasil diunduh.'
+    toastExported: 'File XLSX berhasil diunduh.',
+    toastNoEditPermission: 'Tidak bisa edit untuk user ini'
   },
   en: {
     appTitle: 'Monitor',
     appSubtitle: 'Medical Device Distribution License Monitoring System',
     tabDashboard: 'Dashboard',
     tabMap: 'Distribution Map',
-    tabEdit: 'Edit',
+    tabEdit: 'Daftar',
     btnReload: 'Reload Data',
-    btnExport: 'Download XLSX',
+    btnExport: 'Download',
     btnAdd: 'Add Record',
     searchPlaceholder: 'Search company, application no., NIB, product...',
     allProvinsi: 'All Provinces',
@@ -188,7 +189,8 @@ const I18N = {
     toastSaved: 'Record created successfully.',
     toastUpdated: 'Record updated successfully.',
     toastDeleted: 'Record deleted successfully.',
-    toastExported: 'XLSX file downloaded.'
+    toastExported: 'XLSX file downloaded.',
+    toastNoEditPermission: 'Tidak bisa edit untuk user ini'
   }
 };
 
@@ -291,10 +293,8 @@ function bindEvents() {
     exportCurrentXlsx();
   });
 
-  document.getElementById('btnOpenCreate').addEventListener('click', () => openCreateModal());
-  document.getElementById('mobCreate').addEventListener('click', () => {
-    mobilePopup.classList.add('hidden');
-    openCreateModal();
+  document.getElementById('btnOpenCreate').addEventListener('click', () => {
+    showToast('Tidak bisa edit untuk user ini', 'amber');
   });
 
   let searchTimer;
@@ -466,6 +466,8 @@ async function refreshActiveView() {
 }
 
 async function refreshAll() {
+  const refreshBtns = [document.getElementById('btnRefresh'), document.getElementById('mobReload')];
+  refreshBtns.forEach(b => b && b.classList.add('is-spinning'));
   setLoading(true);
   try {
     state.mapData = null;
@@ -475,6 +477,7 @@ async function refreshAll() {
     }
   } finally {
     setLoading(false);
+    refreshBtns.forEach(b => b && b.classList.remove('is-spinning'));
   }
 }
 
@@ -1112,13 +1115,13 @@ function renderTable() {
         <td>${getValidityBadge(row['Tgl Exp'])}</td>
         <td>
           <div class="action-group">
-            <button class="icon-btn" title="Detail" onclick="openDetailModal(${idx})">
+            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
-            <button class="icon-btn" title="Edit" onclick="openEditModal(${idx})">
+            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button class="icon-btn danger" title="Delete" onclick="confirmDeleteRecord(${idx})">
+            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
@@ -1316,9 +1319,14 @@ function setLoading(isLoading) {
   document.getElementById('loadingOverlay').classList.toggle('hidden', !isLoading);
 }
 
-function showToast(msg) {
+window.notifyReadOnlyUser = function() {
+  showToast('Tidak bisa edit untuk user ini', 'amber');
+};
+
+function showToast(msg, variant = 'default') {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
+  toast.classList.toggle('toast-amber', variant === 'amber');
   toast.classList.add('show');
   clearTimeout(toast._timer);
   toast._timer = setTimeout(() => toast.classList.remove('show'), 3500);

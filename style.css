@@ -86,7 +86,7 @@ body {
 .site-header {
   position: sticky;
   top: 0;
-  z-index: 40;
+  z-index: 1100;
   background: var(--header-glass);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -146,6 +146,10 @@ body {
   color: var(--text-main);
   line-height: 1.05;
   white-space: nowrap;
+}
+
+.brand-mon {
+  color: #111612;
 }
 
 .brand-accent {
@@ -681,7 +685,7 @@ textarea:focus {
   position: absolute;
   bottom: 14px;
   left: 14px;
-  z-index: 500;
+  z-index: 450;
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-strong);
@@ -1168,7 +1172,7 @@ thead .sticky-col {
   position: fixed;
   bottom: 20px;
   right: 20px;
-  z-index: 300;
+  z-index: 1200;
   max-width: 380px;
   padding: 11px 16px;
   border-radius: var(--radius-sm);
@@ -1187,6 +1191,64 @@ thead .sticky-col {
 .toast-banner.show {
   opacity: 1;
   transform: translateY(0);
+}
+
+
+/* Refresh Button Animated Icon */
+#btnRefresh:hover .refresh-icon,
+#mobReload:hover .refresh-icon {
+  transform: rotate(90deg);
+}
+
+.refresh-icon {
+  transition: transform 0.28s ease;
+}
+
+.is-spinning .refresh-icon {
+  animation: spin 0.75s linear infinite;
+}
+
+/* Disabled / Locked Grey Buttons (Tambah Data & Aksi) */
+.table-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.btn-disabled-locked {
+  background: #e2e8f0;
+  color: #64748b;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.btn-disabled-locked:hover {
+  background: #cbd5e1;
+  color: #475569;
+  border-color: #94a3b8;
+}
+
+.icon-btn.is-disabled {
+  background: #f1f5f9;
+  color: #94a3b8;
+  border-color: #cbd5e1;
+  cursor: not-allowed;
+}
+
+.icon-btn.is-disabled:hover {
+  background: #e2e8f0;
+  color: #64748b;
+  border-color: #94a3b8;
+}
+
+/* Amber Warning Popup Toast */
+.toast-banner.toast-amber {
+  background: #fffbeb;
+  color: #92400e;
+  border: 1px solid #f59e0b;
+  box-shadow: 0 10px 25px rgba(228, 135, 45, 0.22);
+  font-weight: 600;
 }
 
 /* Footer */
@@ -1226,7 +1288,7 @@ thead .sticky-col {
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1099.98px) {
   .header-nav,
   .header-actions,
   .header-divider {
