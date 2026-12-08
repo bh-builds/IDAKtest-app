@@ -24,7 +24,7 @@ const I18N = {
     appTitle: 'IDAK Monitor',
     appSubtitle: 'Sistem Pemantauan Izin Distribusi Alat Kesehatan',
     tabDashboard: 'Dashboard',
-    tabMap: 'Peta Sebaran',
+    tabMap: 'Peta',
     tabEdit: 'Edit',
     btnReload: 'Muat Ulang Data',
     btnExport: 'Download XLSX',
@@ -51,18 +51,18 @@ const I18N = {
     chartKategori: 'Distribusi Kategori Alat Kesehatan',
     chartPermohonan: 'Berdasarkan Jenis Permohonan & Permodalan',
     chartTahun: 'Tren Penerbitan per Tahun',
-    mapKpiProv: 'Provinsi Terdata (mappivot)',
+    mapKpiProv: 'Provinsi Terdata (mapsource)',
     mapKpiProvSub: 'Sebaran tingkat provinsi',
     mapKpiCert: 'Total Jumlah Sertifikat',
-    mapKpiCertSub: 'Akumulasi sheet mappivot',
+    mapKpiCertSub: 'Akumulasi sheet mapsource',
     mapKpiSelected: 'Provinsi Dipilih',
     mapSelectHint: 'Klik Provinsi pada Peta',
     mapSelectSubHint: 'Untuk melihat rincian Kab./Kota',
     mapCardTitle: 'Peta Sebaran Sertifikat IDAK per Provinsi',
-    mapCardSub: 'Sumber: sheet mappivot (Provinsi & JumlahSertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
+    mapCardSub: 'Sumber: sheet mapsource (Provinsi & JumlahSertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
     btnResetZoom: 'Reset Peta',
     legendTitle: 'Jumlah Sertifikat',
-    drilldownDefaultTitle: 'Ringkasan Provinsi (mappivot)',
+    drilldownDefaultTitle: 'Ringkasan Provinsi (mapsource)',
     drilldownDefaultSub: 'Klik provinsi di peta atau daftar untuk rincian Kab./Kota (Rekapitulasi Bulanan)',
     drilldownKabSub: 'Sumber: Rekapitulasi Bulanan (1 baris = 1 sertifikat)',
     kabSearchPlaceholder: 'Filter Kab./Kota atau Provinsi...',
@@ -136,18 +136,18 @@ const I18N = {
     chartKategori: 'Medical Device Category Distribution',
     chartPermohonan: 'By Application Type & Capital Status',
     chartTahun: 'Annual Issuance Trend',
-    mapKpiProv: 'Mapped Provinces (mappivot)',
+    mapKpiProv: 'Mapped Provinces (mapsource)',
     mapKpiProvSub: 'Province-level coverage',
     mapKpiCert: 'Total Certificates',
-    mapKpiCertSub: 'Summed from mappivot sheet',
+    mapKpiCertSub: 'Summed from mapsource sheet',
     mapKpiSelected: 'Selected Province',
     mapSelectHint: 'Click a Province on Map',
     mapSelectSubHint: 'To view Regency/City breakdown',
     mapCardTitle: 'IDAK Certificate Distribution Map by Province',
-    mapCardSub: 'Source: mappivot sheet (Provinsi & JumlahSertifikat). Click any province for Kab./Kota details.',
+    mapCardSub: 'Source: mapsource sheet (Provinsi & JumlahSertifikat). Click any province for Kab./Kota details.',
     btnResetZoom: 'Reset Map',
     legendTitle: 'Certificate Count',
-    drilldownDefaultTitle: 'Province Summary (mappivot)',
+    drilldownDefaultTitle: 'Province Summary (mapsource)',
     drilldownDefaultSub: 'Click a province on the map or list for Kab./Kota details (Rekapitulasi Bulanan)',
     drilldownKabSub: 'Source: Rekapitulasi Bulanan (1 row = 1 certificate)',
     kabSearchPlaceholder: 'Filter Regency/City or Province...',
@@ -427,7 +427,7 @@ function switchTab(tabName) {
   document.getElementById('view-map').classList.toggle('hidden', tabName !== 'map');
   document.getElementById('view-data').classList.toggle('hidden', tabName !== 'data');
 
-  // Hide global record filters on Peta Sebaran tab (which reads directly from mappivot & Rekapitulasi Bulanan)
+  // Hide global record filters on Peta Sebaran tab (which reads directly from mapsource & Rekapitulasi Bulanan)
   document.getElementById('globalFilterSection').classList.toggle('hidden', tabName === 'map');
 
   if (tabName === 'map') {
@@ -658,7 +658,7 @@ function renderCharts(dash) {
 }
 
 // ============================================================================
-// PETA SEBARAN (PROVINCE CHOROPLETH FROM 'mappivot' + 'Rekapitulasi Bulanan')
+// PETA SEBARAN (PROVINCE CHOROPLETH FROM 'mapsource' + 'Rekapitulasi Bulanan')
 // ============================================================================
 function normalizeProvinceName(raw) {
   if (!raw) return '';
@@ -916,7 +916,7 @@ function renderDrilldownPanel() {
     return;
   }
 
-  // Case B: Default overview -> show all provinces from 'mappivot' (clickable to drill down)
+  // Case B: Default overview -> show all provinces from 'mapsource' (clickable to drill down)
   let provRows = [...state.mapData.provinceList];
   if (searchVal) {
     provRows = provRows.filter(p => p.label.toLowerCase().includes(searchVal));
