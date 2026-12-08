@@ -863,7 +863,7 @@ function updateMapSelectionUI() {
     const provInfo = state.mapData.provinceMap[state.selectedProvinceKey];
     const count = provInfo?.count || 0;
     nameEl.textContent = state.selectedProvinceLabel || provInfo?.label || state.selectedProvinceKey;
-    subEl.textContent = `${count.toLocaleString('id-ID')} Sertifikat (mappivot)`;
+    subEl.textContent = `${count.toLocaleString('id-ID')} Sertifikat (mapsource)`;
   } else {
     nameEl.textContent = dict.mapSelectHint;
     subEl.textContent = dict.mapSelectSubHint;
