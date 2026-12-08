@@ -1217,16 +1217,17 @@ thead .sticky-col {
 }
 
 .btn-disabled-locked {
-  background: #e2e8f0;
-  color: #64748b;
-  border-color: #cbd5e1;
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+  padding: 6px 12px;
   cursor: not-allowed;
 }
 
 .btn-disabled-locked:hover {
-  background: #cbd5e1;
-  color: #475569;
-  border-color: #94a3b8;
+  background: #d1fae5;
+  color: #064e3b;
+  border-color: #6ee7b7;
 }
 
 .icon-btn.is-disabled {
