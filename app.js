@@ -21,7 +21,7 @@ const PALETTE = {
 // ============================================================================
 const I18N = {
   id: {
-    appTitle: 'IDAK Monitor',
+    appTitle: 'Monitor',
     appSubtitle: 'Sistem Pemantauan Izin Distribusi Alat Kesehatan',
     tabDashboard: 'Dashboard',
     tabMap: 'Peta',
@@ -106,7 +106,7 @@ const I18N = {
     toastExported: 'File XLSX berhasil diunduh.'
   },
   en: {
-    appTitle: 'IDAK Monitor',
+    appTitle: 'Monitor',
     appSubtitle: 'Medical Device Distribution License Monitoring System',
     tabDashboard: 'Dashboard',
     tabMap: 'Distribution Map',
@@ -767,9 +767,8 @@ async function initOrUpdateLeafletMap() {
       zoomControl: true
     });
 
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 18
     }).addTo(state.leafletMap);
   }
