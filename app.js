@@ -28,6 +28,8 @@ const I18N = {
     tabEdit: 'Daftar',
     btnUpdateData: 'Update Data',
     btnReload: 'Muat Ulang Data',
+    btnReloadShort: 'Muat Ulang',
+    langSwitchLabel: 'Bahasa: ID / EN',
     btnExport: 'Download',
     btnAdd: 'Tambah Data',
     updateModalTitle: 'Update Data IDAK (Upload Excel)',
@@ -35,6 +37,17 @@ const I18N = {
     dropzoneLabel: 'Klik untuk memilih file Excel atau seret ke sini',
     dropzoneHint: 'Mendukung format .xlsx dan .xls',
     btnUploadUpsert: 'Upload & Upsert ke Spreadsheet',
+    uploadingSpinner: 'Membaca & Upsert...',
+    uploadFileReadError: 'Gagal membaca file dari perangkat.',
+    uploadInvalidFormat: 'Format file tidak didukung. Pilih file .xlsx atau .xls.',
+    uploadNoLib: 'Library parser Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.',
+    uploadNoRows: 'File Excel tidak memiliki header pada baris 2 atau baris data mulai baris 3.',
+    uploadSuccessHeadline: 'Upsert berhasil! Baris judul dilewati, header diambil dari baris 2.',
+    uploadStatUpdated: 'Diperbarui',
+    uploadStatInserted: 'Data Baru',
+    uploadStatTotal: 'Total Baris',
+    uploadTimeLabel: 'Waktu',
+    uploadFailedPrefix: 'Gagal',
     searchPlaceholder: 'Cari perusahaan, no. sertifikat, PJT, CDAKB, wilayah...',
     allProvinsi: 'Semua Provinsi',
     allStatusPie: 'Semua Status PIE',
@@ -48,6 +61,7 @@ const I18N = {
     btnReset: 'Reset',
     loadingText: 'Memuat data dari server...',
     kpiTotal: 'Total Sertifikat IDAK',
+    kpiTotalSub: (pie, cdakb) => `Pemilik Izin Edar: <span class="num">${pie.toLocaleString('id-ID')}</span> • CDAKB: <span class="num">${cdakb.toLocaleString('id-ID')}</span>`,
     kpiActive: 'Sertifikat Aktif',
     kpiActiveSub: 'Masa berlaku masih aktif',
     kpiExpiring: 'Akan Kadaluarsa (≤ 90 Hari)',
@@ -58,6 +72,11 @@ const I18N = {
     chartStatusPie: 'Distribusi Status Pemilik Izin Edar (PIE)',
     chartCdakb: 'Kepemilikan Sertifikat CDAKB',
     chartTahun: 'Tren Penerbitan per Tahun',
+    chartLabelCount: 'Jumlah',
+    chartLabelIssued: 'Terbit',
+    cdakbHasLabel: 'Memiliki CDAKB',
+    cdakbNoLabel: 'Belum CDAKB',
+    pieUnknownLabel: 'Tidak Diketahui',
     mapKpiProv: 'Provinsi Terdata (mapsource)',
     mapKpiProvSub: 'Sebaran tingkat provinsi',
     mapKpiCert: 'Total Jumlah Sertifikat',
@@ -65,6 +84,8 @@ const I18N = {
     mapKpiSelected: 'Provinsi Dipilih',
     mapSelectHint: 'Klik Provinsi pada Peta',
     mapSelectSubHint: 'Untuk melihat rincian Kab./Kota',
+    mapTooltipCerts: 'Jumlah Sertifikat',
+    mapSelectedSub: (count) => `<span class="num">${count.toLocaleString('id-ID')}</span> Sertifikat (mapsource)`,
     mapCardTitle: 'Peta Sebaran Sertifikat IDAK per Provinsi',
     mapCardSub: 'Sumber: sheet mapsource (Propinsi Perusahaan & COUNTA of Nomor Sertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
     btnResetZoom: 'Reset Peta',
@@ -72,6 +93,8 @@ const I18N = {
     drilldownDefaultTitle: 'Ringkasan Provinsi (mapsource)',
     drilldownDefaultSub: 'Klik provinsi di peta atau daftar untuk rincian Kab./Kota (mapsource)',
     drilldownKabSub: 'Sumber: sheet mapsource (rincian Kab./Kota)',
+    drilldownKabBadge: (kabCount, certTotal) => `<span class="num">${kabCount}</span> Kab/Kota • <span class="num">${certTotal.toLocaleString('id-ID')}</span>`,
+    drilldownProvBadge: (provCount) => `<span class="num">${provCount}</span> Provinsi`,
     kabSearchPlaceholder: 'Filter Kab./Kota atau Provinsi...',
     thProvOrKab: 'Provinsi / Kab./Kota',
     thJumlahSertifikat: 'Jumlah',
@@ -92,14 +115,21 @@ const I18N = {
     prev: 'Sebelumnya',
     next: 'Berikutnya',
     btnClose: 'Tutup',
+    detailSecIdentity: 'Identitas & Perizinan',
+    detailSecAddress: 'Alamat Kantor & Gudang',
+    detailSubtitlePrefix: 'Nomor Sertifikat',
     modalCreateTitle: 'Tambah Data IDAK',
     modalEditTitle: 'Edit Data IDAK',
     secCompany: '1. Perusahaan & Izin',
     secLocation: '2. Kantor & Gudang',
     lblNoSertifikat: 'Nomor Sertifikat *',
     lblNamaPerusahaan: 'Nama Perusahaan *',
+    lblPjtFull: 'PJT (Penanggung Jawab Teknis)',
+    lblAlamatPerusahaan: 'Alamat Perusahaan',
+    lblAlamatGudang: 'Alamat Gudang',
     btnCancel: 'Batal',
     btnSave: 'Simpan Data',
+    footerOrg: 'Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan Republik Indonesia',
     showingMeta: (start, end, total) => `Menampilkan <span class="num">${start}–${end}</span> dari <span class="num">${total.toLocaleString('id-ID')}</span> data`,
     noData: 'Tidak ada data yang cocok dengan filter.',
     noKabData: 'Tidak ada rincian Kab./Kota untuk provinsi ini.',
@@ -108,16 +138,19 @@ const I18N = {
     toastUpdated: 'Data berhasil diperbarui.',
     toastDeleted: 'Data berhasil dihapus.',
     toastExported: 'File XLSX berhasil diunduh.',
-    toastNoEditPermission: 'Tidak bisa edit untuk user ini'
+    toastNoEditPermission: 'Tidak bisa edit untuk user ini',
+    toastUpdateDisabled: 'Fitur Update Data sementara dinonaktifkan'
   },
   en: {
     appTitle: 'Monitor',
     appSubtitle: 'Medical Device Distribution License Monitoring System',
     tabDashboard: 'Dashboard',
     tabMap: 'Distribution Map',
-    tabEdit: 'Daftar',
+    tabEdit: 'Records',
     btnUpdateData: 'Update Data',
     btnReload: 'Reload Data',
+    btnReloadShort: 'Reload',
+    langSwitchLabel: 'Language: ID / EN',
     btnExport: 'Download',
     btnAdd: 'Add Record',
     updateModalTitle: 'Update IDAK Data (Excel Upload)',
@@ -125,6 +158,17 @@ const I18N = {
     dropzoneLabel: 'Click to select an Excel file or drag and drop here',
     dropzoneHint: 'Supports .xlsx and .xls formats',
     btnUploadUpsert: 'Upload & Upsert to Spreadsheet',
+    uploadingSpinner: 'Reading & Upserting...',
+    uploadFileReadError: 'Failed to read file from device.',
+    uploadInvalidFormat: 'Unsupported file format. Please select a .xlsx or .xls file.',
+    uploadNoLib: 'Excel parser library failed to load. Check your internet connection and reload the page.',
+    uploadNoRows: 'Excel file does not contain headers on row 2 or data rows starting on row 3.',
+    uploadSuccessHeadline: 'Upsert successful! Title row skipped, headers read from row 2.',
+    uploadStatUpdated: 'Updated',
+    uploadStatInserted: 'New Records',
+    uploadStatTotal: 'Total Rows',
+    uploadTimeLabel: 'Time',
+    uploadFailedPrefix: 'Failed',
     searchPlaceholder: 'Search company, certificate no., PJT, CDAKB, region...',
     allProvinsi: 'All Provinces',
     allStatusPie: 'All PIE Statuses',
@@ -138,6 +182,7 @@ const I18N = {
     btnReset: 'Reset',
     loadingText: 'Fetching data from server...',
     kpiTotal: 'Total IDAK Certificates',
+    kpiTotalSub: (pie, cdakb) => `Marketing Auth. Holder (PIE): <span class="num">${pie.toLocaleString('en-US')}</span> • CDAKB: <span class="num">${cdakb.toLocaleString('en-US')}</span>`,
     kpiActive: 'Active Certificates',
     kpiActiveSub: 'Currently valid licenses',
     kpiExpiring: 'Expiring Soon (≤ 90 Days)',
@@ -148,6 +193,11 @@ const I18N = {
     chartStatusPie: 'Marketing Authorization Holder (PIE) Status',
     chartCdakb: 'CDAKB Certificate Ownership',
     chartTahun: 'Annual Issuance Trend',
+    chartLabelCount: 'Count',
+    chartLabelIssued: 'Issued',
+    cdakbHasLabel: 'Has CDAKB',
+    cdakbNoLabel: 'No CDAKB',
+    pieUnknownLabel: 'Unknown',
     mapKpiProv: 'Mapped Provinces (mapsource)',
     mapKpiProvSub: 'Province-level coverage',
     mapKpiCert: 'Total Certificates',
@@ -155,13 +205,17 @@ const I18N = {
     mapKpiSelected: 'Selected Province',
     mapSelectHint: 'Click a Province on Map',
     mapSelectSubHint: 'To view Regency/City breakdown',
+    mapTooltipCerts: 'Certificates',
+    mapSelectedSub: (count) => `<span class="num">${count.toLocaleString('en-US')}</span> Certificates (mapsource)`,
     mapCardTitle: 'IDAK Certificate Distribution Map by Province',
-    mapCardSub: 'Source: mapsource sheet (Propinsi Perusahaan & COUNTA of Nomor Sertifikat). Click any province for Kab./Kota details.',
+    mapCardSub: 'Source: mapsource sheet (Propinsi Perusahaan & COUNTA of Nomor Sertifikat). Click any province for Regency/City details.',
     btnResetZoom: 'Reset Map',
     legendTitle: 'Certificate Count',
     drilldownDefaultTitle: 'Province Summary (mapsource)',
-    drilldownDefaultSub: 'Click a province on the map or list for Kab./Kota details (mapsource)',
-    drilldownKabSub: 'Source: mapsource sheet (Kab./Kota breakdown)',
+    drilldownDefaultSub: 'Click a province on the map or list for Regency/City details (mapsource)',
+    drilldownKabSub: 'Source: mapsource sheet (Regency/City breakdown)',
+    drilldownKabBadge: (kabCount, certTotal) => `<span class="num">${kabCount}</span> Regencies/Cities • <span class="num">${certTotal.toLocaleString('en-US')}</span>`,
+    drilldownProvBadge: (provCount) => `<span class="num">${provCount}</span> Provinces`,
     kabSearchPlaceholder: 'Filter Regency/City or Province...',
     thProvOrKab: 'Province / Regency-City',
     thJumlahSertifikat: 'Count',
@@ -182,14 +236,21 @@ const I18N = {
     prev: 'Previous',
     next: 'Next',
     btnClose: 'Close',
+    detailSecIdentity: 'Identity & Licensing',
+    detailSecAddress: 'Office & Warehouse Address',
+    detailSubtitlePrefix: 'Certificate No.',
     modalCreateTitle: 'Add IDAK Record',
     modalEditTitle: 'Edit IDAK Record',
     secCompany: '1. Company & License',
     secLocation: '2. Office & Warehouse',
     lblNoSertifikat: 'Certificate Number *',
     lblNamaPerusahaan: 'Company Name *',
+    lblPjtFull: 'PJT (Technical Person in Charge)',
+    lblAlamatPerusahaan: 'Company Address',
+    lblAlamatGudang: 'Warehouse Address',
     btnCancel: 'Cancel',
     btnSave: 'Save Record',
+    footerOrg: 'Directorate of Medical Device Production and Distribution — Ministry of Health of the Republic of Indonesia',
     showingMeta: (start, end, total) => `Showing <span class="num">${start}–${end}</span> of <span class="num">${total.toLocaleString('en-US')}</span> records`,
     noData: 'No records match the active filters.',
     noKabData: 'No Regency/City records found for this province.',
@@ -198,13 +259,16 @@ const I18N = {
     toastUpdated: 'Record updated successfully.',
     toastDeleted: 'Record deleted successfully.',
     toastExported: 'XLSX file downloaded.',
-    toastNoEditPermission: 'Tidak bisa edit untuk user ini'
+    toastNoEditPermission: 'Editing is disabled for this user',
+    toastUpdateDisabled: 'Update Data feature is temporarily disabled'
   }
 };
 
 // ============================================================================
 // APPLICATION STATE
 // ============================================================================
+const UPDATE_DATA_ENABLED = false;
+
 const state = {
   lang: 'id',
   activeTab: 'dashboard',
@@ -255,7 +319,10 @@ function bindEvents() {
     renderLangFlag();
     applyLanguage();
     if (state.dashboardData) renderDashboard(state.dashboardData);
-    if (state.mapData) renderDrilldownPanel();
+    if (state.mapData) {
+      renderDrilldownPanel();
+      if (state.geoJsonLayer) initOrUpdateLeafletMap();
+    }
     renderTable();
   };
 
@@ -317,7 +384,7 @@ function bindEvents() {
   });
 
   document.getElementById('btnOpenCreate').addEventListener('click', () => {
-    showToast('Tidak bisa edit untuk user ini', 'amber');
+    showToast(I18N[state.lang].toastNoEditPermission, 'amber');
   });
 
   let searchTimer;
@@ -355,7 +422,13 @@ function bindEvents() {
       state.geoJsonLayer.eachLayer(layer => state.geoJsonLayer.resetStyle(layer));
     }
     if (state.leafletMap) {
-      state.leafletMap.setView([-2.4, 118.0], 5);
+      state.leafletMap.invalidateSize();
+      const bounds = state.geoJsonLayer && state.geoJsonLayer.getBounds();
+      if (bounds && bounds.isValid()) {
+        state.leafletMap.fitBounds(bounds, { padding: [18, 18], animate: true });
+      } else {
+        state.leafletMap.fitBounds([[-11.2, 94.8], [6.2, 141.2]], { padding: [18, 18], animate: true });
+      }
     }
     renderDrilldownPanel();
   });
@@ -481,7 +554,7 @@ function handleExcelFileSelection(file) {
   const btnUpload = document.getElementById('btnExcelUploadSubmit');
 
   if (!/\.(xlsx|xls)$/i.test(file.name)) {
-    showExcelUploadError('Format file tidak didukung. Pilih file .xlsx atau .xls.');
+    showExcelUploadError(I18N[state.lang].uploadInvalidFormat);
     return;
   }
 
@@ -497,7 +570,7 @@ function processAndPostExcelFile() {
   if (!selectedExcelFile) return;
 
   if (typeof XLSX === 'undefined') {
-    showExcelUploadError('Library parser Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.');
+    showExcelUploadError(I18N[state.lang].uploadNoLib);
     return;
   }
 
@@ -506,7 +579,7 @@ function processAndPostExcelFile() {
   const resultBox = document.getElementById('excelUploadResultBox');
 
   btnUpload.disabled = true;
-  btnText.innerHTML = '<span class="upload-spinner"></span> Membaca &amp; Upsert...';
+  btnText.innerHTML = `<span class="upload-spinner"></span> ${escapeHtml(I18N[state.lang].uploadingSpinner)}`;
   resultBox.classList.add('hidden');
 
   const fileName = selectedExcelFile.name;
@@ -531,7 +604,7 @@ function processAndPostExcelFile() {
       if (!rows2D || rows2D.length < 2) {
         btnUpload.disabled = false;
         btnText.textContent = I18N[state.lang].btnUploadUpsert;
-        showExcelUploadError('File Excel tidak memiliki header pada baris 2 atau baris data mulai baris 3.');
+        showExcelUploadError(I18N[state.lang].uploadNoRows);
         return;
       }
 
@@ -567,33 +640,35 @@ function processAndPostExcelFile() {
   reader.onerror = function() {
     btnUpload.disabled = false;
     btnText.textContent = I18N[state.lang].btnUploadUpsert;
-    showExcelUploadError('Gagal membaca file dari perangkat.');
+    showExcelUploadError(I18N[state.lang].uploadFileReadError);
   };
 
   reader.readAsArrayBuffer(selectedExcelFile);
 }
 
 function showExcelUploadSuccess(res) {
+  const dict = I18N[state.lang];
+  const locale = state.lang === 'en' ? 'en-US' : 'id-ID';
   const resultBox = document.getElementById('excelUploadResultBox');
   resultBox.className = 'upload-result-box success';
   resultBox.innerHTML = `
-    <div><strong>Upsert berhasil!</strong> Baris judul dilewati, header diambil dari baris 2.</div>
+    <div><strong>${escapeHtml(dict.uploadSuccessHeadline)}</strong></div>
     <div class="upload-stats-grid">
       <div class="upload-stat-card">
-        <div class="upload-stat-val">${Number(res.updated || 0).toLocaleString('id-ID')}</div>
-        <div class="upload-stat-lbl">Diperbarui</div>
+        <div class="upload-stat-val">${Number(res.updated || 0).toLocaleString(locale)}</div>
+        <div class="upload-stat-lbl">${escapeHtml(dict.uploadStatUpdated)}</div>
       </div>
       <div class="upload-stat-card">
-        <div class="upload-stat-val">${Number(res.inserted || 0).toLocaleString('id-ID')}</div>
-        <div class="upload-stat-lbl">Data Baru</div>
+        <div class="upload-stat-val">${Number(res.inserted || 0).toLocaleString(locale)}</div>
+        <div class="upload-stat-lbl">${escapeHtml(dict.uploadStatInserted)}</div>
       </div>
       <div class="upload-stat-card">
-        <div class="upload-stat-val">${Number(res.total || 0).toLocaleString('id-ID')}</div>
-        <div class="upload-stat-lbl">Total Baris</div>
+        <div class="upload-stat-val">${Number(res.total || 0).toLocaleString(locale)}</div>
+        <div class="upload-stat-lbl">${escapeHtml(dict.uploadStatTotal)}</div>
       </div>
     </div>
     <div class="upload-meta-note">
-      Key: <span class="num">${escapeHtml(res.keyColumn || '-')}</span> &bull; Waktu: <span class="num">${escapeHtml(res.timestamp || '-')}</span>
+      Key: <span class="num">${escapeHtml(res.keyColumn || '-')}</span> &bull; ${escapeHtml(dict.uploadTimeLabel)}: <span class="num">${escapeHtml(res.timestamp || '-')}</span>
     </div>
   `;
 }
@@ -601,7 +676,7 @@ function showExcelUploadSuccess(res) {
 function showExcelUploadError(msg) {
   const resultBox = document.getElementById('excelUploadResultBox');
   resultBox.className = 'upload-result-box error';
-  resultBox.textContent = `Gagal: ${msg}`;
+  resultBox.textContent = `${I18N[state.lang].uploadFailedPrefix}: ${msg}`;
 }
 
 // ============================================================================
@@ -879,14 +954,18 @@ function renderCharts(dash) {
 
   // 3. Kepemilikan Sertifikat CDAKB
   const cdakbObj = charts.byCdakbStatus || {};
-  const cdakbLabels = Object.keys(cdakbObj);
+  const cdakbLabels = Object.keys(cdakbObj).map(k => {
+    if (k === 'Memiliki CDAKB') return I18N[state.lang].cdakbHasLabel;
+    if (k === 'Belum CDAKB') return I18N[state.lang].cdakbNoLabel;
+    return k;
+  });
   const cdakbValues = Object.values(cdakbObj);
   state.charts.cdakb = new Chart(document.getElementById('chartCdakb'), {
     type: 'bar',
     data: {
       labels: cdakbLabels,
       datasets: [{
-        label: 'Jumlah',
+        label: I18N[state.lang].chartLabelCount,
         data: cdakbValues,
         backgroundColor: cdakbLabels.map((_, idx) => idx === 0 ? PALETTE.mint : PALETTE.olive),
         borderRadius: 6
@@ -923,7 +1002,7 @@ function renderCharts(dash) {
     data: {
       labels: sortedYears,
       datasets: [{
-        label: 'Terbit',
+        label: I18N[state.lang].chartLabelIssued,
         data: sortedYears.map(y => yrObj[y]),
         borderColor: PALETTE.teal,
         backgroundColor: 'rgba(22, 175, 151, 0.16)',
@@ -1076,12 +1155,17 @@ async function loadMapView(silent = false) {
 }
 
 async function initOrUpdateLeafletMap() {
-  if (!state.leafletMap) {
+  const indonesiaBounds = L.latLngBounds([[-11.2, 94.8], [6.2, 141.2]]);
+  const isFirstMapInit = !state.leafletMap;
+
+  if (isFirstMapInit) {
     state.leafletMap = L.map('indonesiaMap', {
       center: [-2.4, 118.0],
       zoom: 5,
       minZoom: 4,
       maxZoom: 10,
+      maxBounds: indonesiaBounds.pad(0.08),
+      maxBoundsViscosity: 0.85,
       zoomControl: true
     });
 
@@ -1128,8 +1212,9 @@ async function initOrUpdateLeafletMap() {
       const displayName = entry?.label || key || rawName;
       const count = entry?.count || 0;
 
+      const locale = state.lang === 'en' ? 'en-US' : 'id-ID';
       layer.bindTooltip(
-        `<strong>${escapeHtml(displayName)}</strong><br/>Jumlah Sertifikat: <strong class="num">${count.toLocaleString('id-ID')}</strong>`,
+        `<strong>${escapeHtml(displayName)}</strong><br/>${escapeHtml(I18N[state.lang].mapTooltipCerts)}: <strong class="num">${count.toLocaleString(locale)}</strong>`,
         { sticky: true, className: 'idak-map-tooltip' }
       );
 
@@ -1160,12 +1245,29 @@ async function initOrUpdateLeafletMap() {
           }
           selectProvinceForDrilldown(key, displayName);
           if (state.leafletMap) {
-            state.leafletMap.fitBounds(e.target.getBounds(), { padding: [24, 24], maxZoom: 7 });
+            state.leafletMap.invalidateSize();
+            const provBounds = e.target.getBounds();
+            if (provBounds && provBounds.isValid()) {
+              state.leafletMap.fitBounds(provBounds, { padding: [32, 32], maxZoom: 8, animate: true });
+            }
           }
         }
       });
     }
   }).addTo(state.leafletMap);
+
+  const geoBounds = state.geoJsonLayer.getBounds();
+  if (geoBounds && geoBounds.isValid()) {
+    state.leafletMap.setMaxBounds(geoBounds.pad(0.1));
+    if (isFirstMapInit && !state.selectedProvinceKey) {
+      setTimeout(() => {
+        if (state.leafletMap && geoBounds.isValid()) {
+          state.leafletMap.invalidateSize();
+          state.leafletMap.fitBounds(geoBounds, { padding: [18, 18], animate: false });
+        }
+      }, 110);
+    }
+  }
 }
 
 function selectProvinceForDrilldown(provKey, provLabel) {
@@ -1195,7 +1297,7 @@ function updateMapSelectionUI() {
     const provInfo = state.mapData.provinceMap[state.selectedProvinceKey];
     const count = provInfo?.count || 0;
     nameEl.textContent = state.selectedProvinceLabel || provInfo?.label || state.selectedProvinceKey;
-    subEl.innerHTML = `<span class="num">${count.toLocaleString('id-ID')}</span> Sertifikat (mapsource)`;
+    subEl.innerHTML = dict.mapSelectedSub(count);
   } else {
     nameEl.textContent = dict.mapSelectHint;
     subEl.textContent = dict.mapSelectSubHint;
@@ -1231,7 +1333,7 @@ function renderDrilldownPanel() {
     titleEl.textContent = state.selectedProvinceLabel || state.selectedProvinceKey;
     subEl.textContent = dict.drilldownKabSub;
     colHeaderEl.textContent = dict.thKabKota;
-    badgeEl.innerHTML = `<span class="num">${rows.length}</span> Kab/Kota • <span class="num">${totalKabCert.toLocaleString('id-ID')}</span>`;
+    badgeEl.innerHTML = dict.drilldownKabBadge(rows.length, totalKabCert);
 
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noKabData}</td></tr>`;
@@ -1257,7 +1359,7 @@ function renderDrilldownPanel() {
   titleEl.textContent = dict.drilldownDefaultTitle;
   subEl.textContent = dict.drilldownDefaultSub;
   colHeaderEl.textContent = dict.thProvinsi;
-  badgeEl.innerHTML = `<span class="num">${provRows.length}</span> Provinsi`;
+  badgeEl.innerHTML = dict.drilldownProvBadge(provRows.length);
 
   if (!provRows.length) {
     tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noData}</td></tr>`;
@@ -1280,7 +1382,11 @@ window.selectProvinceFromList = function(key, label) {
       const rawName = layer.feature?.properties?.Propinsi || layer.feature?.properties?.PROVINSI || layer.feature?.properties?.name || '';
       if (normalizeProvinceName(rawName) === key) {
         layer.bringToFront();
-        state.leafletMap.fitBounds(layer.getBounds(), { padding: [24, 24], maxZoom: 7 });
+        state.leafletMap.invalidateSize();
+        const provBounds = layer.getBounds();
+        if (provBounds && provBounds.isValid()) {
+          state.leafletMap.fitBounds(provBounds, { padding: [32, 32], maxZoom: 8, animate: true });
+        }
       }
     });
   }
@@ -1340,10 +1446,10 @@ function renderTable() {
             <button type="button" class="icon-btn" title="Detail" onclick="openDetailModal(${idx})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
-            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
+            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="${escapeHtml(I18N[state.lang].toastNoEditPermission)}" onclick="notifyReadOnlyUser()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
             </button>
-            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
+            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="${escapeHtml(I18N[state.lang].toastNoEditPermission)}" onclick="notifyReadOnlyUser()">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
             </button>
           </div>
@@ -1534,7 +1640,7 @@ function setLoading(isLoading) {
 }
 
 window.notifyReadOnlyUser = function() {
-  showToast('Tidak bisa edit untuk user ini', 'amber');
+  showToast(I18N[state.lang].toastNoEditPermission, 'amber');
 };
 
 function showToast(msg, variant = 'default') {

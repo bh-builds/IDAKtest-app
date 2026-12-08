@@ -99,7 +99,7 @@
             <polyline points="23 4 23 10 17 10"></polyline>
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
-          <span>Refresh</span>
+          <span data-i18n="btnReloadShort">Muat Ulang</span>
         </button>
       </div>
 
@@ -160,7 +160,7 @@
         <polyline points="23 4 23 10 17 10"></polyline>
         <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
       </svg>
-      <span>Refresh</span>
+      <span data-i18n="btnReloadShort">Muat Ulang</span>
     </button>
     <button type="button" id="mobExport" class="popup-item">
       <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -177,7 +177,7 @@
         <line x1="2" y1="12" x2="22" y2="12"></line>
         <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
       </svg>
-      <span>Bahasa: ID / EN</span>
+      <span data-i18n="langSwitchLabel">Bahasa: ID / EN</span>
     </button>
   </div>
 
@@ -495,7 +495,7 @@
 
     <!-- Footer -->
     <footer class="site-footer">
-      <p class="site-footer-text">Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan Republik Indonesia</p>
+      <p class="site-footer-text" data-i18n="footerOrg">Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan Republik Indonesia</p>
     </footer>
   </main>
 
@@ -585,7 +585,7 @@
     <div class="modal-card modal-xl">
       <div class="modal-header">
         <div class="modal-title">
-          <h3 id="crudModalTitle">Tambah Data IDAK</h3>
+          <h3 id="crudModalTitle" data-i18n="modalCreateTitle">Tambah Data IDAK</h3>
           <span>IDAK-export — data</span>
         </div>
         <button type="button" class="modal-close" data-close="crudModal" aria-label="Tutup">
@@ -614,23 +614,23 @@
               <input type="text" name="Nama Perusahaan" required />
             </div>
             <div class="form-group">
-              <label>Tgl Terbit</label>
+              <label data-i18n="thTglTerbit">Tgl Terbit</label>
               <input type="date" name="Tgl Terbit" />
             </div>
             <div class="form-group">
-              <label>Tgl Exp</label>
+              <label data-i18n="thTglExp">Tgl Exp</label>
               <input type="date" name="Tgl Exp" />
             </div>
             <div class="form-group">
-              <label>PJT (Penanggung Jawab Teknis)</label>
+              <label data-i18n="lblPjtFull">PJT (Penanggung Jawab Teknis)</label>
               <input type="text" name="PJT" />
             </div>
             <div class="form-group">
-              <label>CDAKB</label>
+              <label data-i18n="thCdakb">CDAKB</label>
               <input type="text" name="CDAKB" />
             </div>
             <div class="form-group">
-              <label>STATUS PIE</label>
+              <label data-i18n="thStatusPie">Status PIE</label>
               <input type="text" name="STATUS PIE" placeholder="Pemilik Izin Edar / Tidak Memiliki" />
             </div>
           </div>
@@ -638,27 +638,27 @@
           <!-- Section 2: Location -->
           <div id="sec-location" class="form-section form-grid-2 hidden">
             <div class="form-group full-span">
-              <label>Alamat Perusahaan</label>
+              <label data-i18n="lblAlamatPerusahaan">Alamat Perusahaan</label>
               <textarea name="Alamat Perusahaan" rows="2"></textarea>
             </div>
             <div class="form-group">
-              <label>Propinsi Perusahaan</label>
+              <label data-i18n="thProvinsi">Propinsi Perusahaan</label>
               <input type="text" name="Propinsi Perusahaan" />
             </div>
             <div class="form-group">
-              <label>Kab./Kota Perusahaan</label>
+              <label data-i18n="thKabKota">Kab./Kota Perusahaan</label>
               <input type="text" name="Kab./Kota Perusahaan" />
             </div>
             <div class="form-group full-span">
-              <label>Alamat Gudang</label>
+              <label data-i18n="lblAlamatGudang">Alamat Gudang</label>
               <textarea name="Alamat Gudang" rows="2"></textarea>
             </div>
             <div class="form-group">
-              <label>Propinsi Gudang</label>
+              <label data-i18n="thProvGudang">Propinsi Gudang</label>
               <input type="text" name="Propinsi Gudang" />
             </div>
             <div class="form-group">
-              <label>Kab./Kota Gudang</label>
+              <label data-i18n="thKabGudang">Kab./Kota Gudang</label>
               <input type="text" name="Kab./Kota Gudang" />
             </div>
           </div>
