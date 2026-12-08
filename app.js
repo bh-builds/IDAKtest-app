@@ -1,5 +1,4 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclPKIAP2G1oDe9ipV-d7DF_z4umE7Z113r4XZXI2C7xSkSJ/exec';
-const UPLOAD_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyn0qSGMiZ6tqfRfWzKIAi7OGednDS2RAkzMINhM-VHIUW2jwDWHM8xIS1V8p6w8qy0dQ/exec';
 const INDONESIA_GEOJSON_URL = 'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
 
 // ============================================================================
@@ -32,9 +31,10 @@ const I18N = {
     btnExport: 'Download',
     btnAdd: 'Tambah Data',
     updateModalTitle: 'Update Data IDAK (Upload Excel)',
-    updateModalSub: 'Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi upsert ke sheet data',
-    openInNewTab: 'Buka Form di Tab Baru →',
-    btnDoneRefresh: 'Selesai & Muat Ulang',
+    updateModalSub: 'Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi full upsert ke sheet data (baris 1 judul dilewati, header baris 2).',
+    dropzoneLabel: 'Klik untuk memilih file Excel atau seret ke sini',
+    dropzoneHint: 'Mendukung format .xlsx dan .xls',
+    btnUploadUpsert: 'Upload & Upsert ke Spreadsheet',
     searchPlaceholder: 'Cari perusahaan, no. sertifikat, PJT, CDAKB, wilayah...',
     allProvinsi: 'Semua Provinsi',
     allStatusPie: 'Semua Status PIE',
@@ -121,9 +121,10 @@ const I18N = {
     btnExport: 'Download',
     btnAdd: 'Add Record',
     updateModalTitle: 'Update IDAK Data (Excel Upload)',
-    updateModalSub: 'Upload Regalkes Excel export (.xlsx / .xls) to upsert into the data sheet',
-    openInNewTab: 'Open Form in New Tab →',
-    btnDoneRefresh: 'Done & Reload',
+    updateModalSub: 'Upload Regalkes Excel export (.xlsx / .xls) for full upsert into the data sheet (row 1 title skipped, row 2 headers).',
+    dropzoneLabel: 'Click to select an Excel file or drag and drop here',
+    dropzoneHint: 'Supports .xlsx and .xls formats',
+    btnUploadUpsert: 'Upload & Upsert to Spreadsheet',
     searchPlaceholder: 'Search company, certificate no., PJT, CDAKB, region...',
     allProvinsi: 'All Provinces',
     allStatusPie: 'All PIE Statuses',
@@ -299,8 +300,9 @@ function bindEvents() {
     });
   }
 
-  document.getElementById('btnCloseUpdateModalX').addEventListener('click', () => closeUpdateDataModal(false));
-  document.getElementById('btnDoneUpdateModal').addEventListener('click', () => closeUpdateDataModal(true));
+  document.getElementById('btnCloseUpdateModalX').addEventListener('click', () => closeUpdateDataModal());
+  document.getElementById('btnCloseUpdateModalFooter').addEventListener('click', () => closeUpdateDataModal());
+  initExcelUploadHandlers();
 
   document.getElementById('btnRefresh').addEventListener('click', () => refreshAll());
   document.getElementById('mobReload').addEventListener('click', () => {
@@ -401,23 +403,205 @@ function bindEvents() {
 }
 
 // ============================================================================
-// UPDATE DATA MODAL (UPLOAD WEB APP POPUP)
+// UPDATE DATA MODAL (SELF-CONTAINED EXCEL PARSER & UPSERT POST)
 // ============================================================================
+let selectedExcelFile = null;
+let uploadDidMutateData = false;
+
 function openUpdateDataModal() {
-  const modal = document.getElementById('updateDataModal');
-  const frame = document.getElementById('uploadWebAppFrame');
-  if (frame && (!frame.src || frame.src === 'about:blank')) {
-    frame.src = UPLOAD_WEBAPP_URL;
-  }
-  modal.classList.remove('hidden');
+  uploadDidMutateData = false;
+  resetExcelUploadUI();
+  document.getElementById('updateDataModal').classList.remove('hidden');
 }
 
-function closeUpdateDataModal(shouldRefresh = false) {
-  const modal = document.getElementById('updateDataModal');
-  modal.classList.add('hidden');
-  if (shouldRefresh) {
+function closeUpdateDataModal() {
+  document.getElementById('updateDataModal').classList.add('hidden');
+  if (uploadDidMutateData) {
+    uploadDidMutateData = false;
     refreshAll();
   }
+}
+
+function resetExcelUploadUI() {
+  selectedExcelFile = null;
+  const fileInput = document.getElementById('excelFileInput');
+  const filePill = document.getElementById('excelFilePill');
+  const resultBox = document.getElementById('excelUploadResultBox');
+  const btnUpload = document.getElementById('btnExcelUploadSubmit');
+  const btnText = document.getElementById('btnExcelUploadText');
+
+  if (fileInput) fileInput.value = '';
+  if (filePill) filePill.classList.add('hidden');
+  if (resultBox) {
+    resultBox.className = 'upload-result-box hidden';
+    resultBox.innerHTML = '';
+  }
+  if (btnUpload) btnUpload.disabled = true;
+  if (btnText) btnText.textContent = I18N[state.lang].btnUploadUpsert;
+}
+
+function initExcelUploadHandlers() {
+  const fileInput = document.getElementById('excelFileInput');
+  const dropzone = document.getElementById('excelDropzone');
+  const btnUpload = document.getElementById('btnExcelUploadSubmit');
+
+  if (!fileInput || !dropzone || !btnUpload) return;
+
+  dropzone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropzone.classList.add('dragover');
+  });
+
+  dropzone.addEventListener('dragleave', () => {
+    dropzone.classList.remove('dragover');
+  });
+
+  dropzone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropzone.classList.remove('dragover');
+    if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+      handleExcelFileSelection(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length > 0) {
+      handleExcelFileSelection(e.target.files[0]);
+    }
+  });
+
+  btnUpload.addEventListener('click', processAndPostExcelFile);
+}
+
+function handleExcelFileSelection(file) {
+  const filePill = document.getElementById('excelFilePill');
+  const fileNameEl = document.getElementById('excelSelectedFileName');
+  const fileSizeEl = document.getElementById('excelSelectedFileSize');
+  const resultBox = document.getElementById('excelUploadResultBox');
+  const btnUpload = document.getElementById('btnExcelUploadSubmit');
+
+  if (!/\.(xlsx|xls)$/i.test(file.name)) {
+    showExcelUploadError('Format file tidak didukung. Pilih file .xlsx atau .xls.');
+    return;
+  }
+
+  selectedExcelFile = file;
+  fileNameEl.textContent = file.name;
+  fileSizeEl.textContent = `${(file.size / 1024).toFixed(1)} KB`;
+  filePill.classList.remove('hidden');
+  resultBox.classList.add('hidden');
+  btnUpload.disabled = false;
+}
+
+function processAndPostExcelFile() {
+  if (!selectedExcelFile) return;
+
+  if (typeof XLSX === 'undefined') {
+    showExcelUploadError('Library parser Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.');
+    return;
+  }
+
+  const btnUpload = document.getElementById('btnExcelUploadSubmit');
+  const btnText = document.getElementById('btnExcelUploadText');
+  const resultBox = document.getElementById('excelUploadResultBox');
+
+  btnUpload.disabled = true;
+  btnText.innerHTML = '<span class="upload-spinner"></span> Membaca &amp; Upsert...';
+  resultBox.classList.add('hidden');
+
+  const fileName = selectedExcelFile.name;
+  const reader = new FileReader();
+
+  reader.onload = async function(evt) {
+    try {
+      const data = new Uint8Array(evt.target.result);
+      const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+      const firstSheetName = workbook.SheetNames[0];
+      const worksheet = workbook.Sheets[firstSheetName];
+
+      const rawRows2D = XLSX.utils.sheet_to_json(worksheet, {
+        header: 1,
+        defval: '',
+        raw: false
+      });
+
+      // Skip Row 1 (title row at index 0); Row 2 (index 1) = column headers; Row 3+ (index 2+) = data
+      const rows2D = rawRows2D.slice(1);
+
+      if (!rows2D || rows2D.length < 2) {
+        btnUpload.disabled = false;
+        btnText.textContent = I18N[state.lang].btnUploadUpsert;
+        showExcelUploadError('File Excel tidak memiliki header pada baris 2 atau baris data mulai baris 3.');
+        return;
+      }
+
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'upsert_excel',
+          fileName,
+          rows: rows2D,
+          row1Skipped: true
+        })
+      });
+
+      const json = await res.json();
+      if (json.error) {
+        throw new Error(json.error);
+      }
+
+      btnText.textContent = I18N[state.lang].btnUploadUpsert;
+      showExcelUploadSuccess(json);
+      selectedExcelFile = null;
+      document.getElementById('excelFileInput').value = '';
+      document.getElementById('excelFilePill').classList.add('hidden');
+      uploadDidMutateData = true;
+    } catch (err) {
+      btnUpload.disabled = false;
+      btnText.textContent = I18N[state.lang].btnUploadUpsert;
+      showExcelUploadError(err && err.message ? err.message : String(err));
+    }
+  };
+
+  reader.onerror = function() {
+    btnUpload.disabled = false;
+    btnText.textContent = I18N[state.lang].btnUploadUpsert;
+    showExcelUploadError('Gagal membaca file dari perangkat.');
+  };
+
+  reader.readAsArrayBuffer(selectedExcelFile);
+}
+
+function showExcelUploadSuccess(res) {
+  const resultBox = document.getElementById('excelUploadResultBox');
+  resultBox.className = 'upload-result-box success';
+  resultBox.innerHTML = `
+    <div><strong>Upsert berhasil!</strong> Baris judul dilewati, header diambil dari baris 2.</div>
+    <div class="upload-stats-grid">
+      <div class="upload-stat-card">
+        <div class="upload-stat-val">${Number(res.updated || 0).toLocaleString('id-ID')}</div>
+        <div class="upload-stat-lbl">Diperbarui</div>
+      </div>
+      <div class="upload-stat-card">
+        <div class="upload-stat-val">${Number(res.inserted || 0).toLocaleString('id-ID')}</div>
+        <div class="upload-stat-lbl">Data Baru</div>
+      </div>
+      <div class="upload-stat-card">
+        <div class="upload-stat-val">${Number(res.total || 0).toLocaleString('id-ID')}</div>
+        <div class="upload-stat-lbl">Total Baris</div>
+      </div>
+    </div>
+    <div class="upload-meta-note">
+      Key: <span class="num">${escapeHtml(res.keyColumn || '-')}</span> &bull; Waktu: <span class="num">${escapeHtml(res.timestamp || '-')}</span>
+    </div>
+  `;
+}
+
+function showExcelUploadError(msg) {
+  const resultBox = document.getElementById('excelUploadResultBox');
+  resultBox.className = 'upload-result-box error';
+  resultBox.textContent = `Gagal: ${msg}`;
 }
 
 // ============================================================================

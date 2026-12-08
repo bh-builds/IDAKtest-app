@@ -1332,7 +1332,7 @@ thead .sticky-col {
 }
 
 /* ==========================================================================
-   Update Data Uploader Popup Modal
+   Update Data Uploader Popup Modal (Self-Contained Native Dropzone)
    ========================================================================== */
 .btn-teal-outline {
   background: rgba(0, 115, 118, 0.08);
@@ -1347,37 +1347,154 @@ thead .sticky-col {
   border-color: var(--teal, #007376);
 }
 
-.upload-modal-body {
-  padding: 0;
-  background: #f6faf9;
+.modal-card.modal-md {
+  max-width: 540px;
+}
+
+.upload-native-body {
+  padding: 20px 22px;
   display: flex;
   flex-direction: column;
-  min-height: 470px;
+  gap: 14px;
 }
 
-.upload-webapp-frame {
-  width: 100%;
-  height: 470px;
-  border: none;
+.upload-dropzone {
+  position: relative;
   display: block;
-  background: #f6faf9;
+  border: 1.5px dashed #94a3b8;
+  border-radius: 10px;
+  padding: 26px 18px;
+  text-align: center;
+  background: #f8fbfb;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 
-.upload-modal-footer {
+.upload-dropzone:hover,
+.upload-dropzone.dragover {
+  border-color: var(--teal, #007376);
+  background: rgba(0, 115, 118, 0.05);
+}
+
+.upload-file-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  z-index: 2;
+}
+
+.upload-dropzone-icon {
+  color: var(--teal, #007376);
+  margin-bottom: 8px;
+}
+
+.upload-dropzone-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-main, #0f172a);
+}
+
+.upload-dropzone-hint {
+  margin-top: 4px;
+  font-size: 0.78rem;
+  color: var(--text-muted, #64748b);
+}
+
+.upload-file-pill {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: 1px solid var(--border, #e2e8f0);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.82rem;
 }
 
-.upload-ext-link {
-  font-size: 12.5px;
+.upload-file-pill.hidden {
+  display: none;
+}
+
+.upload-file-name {
   font-weight: 600;
-  color: var(--teal, #007376);
-  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.upload-ext-link:hover {
-  text-decoration: underline;
+.btn-upload-submit {
+  width: 100%;
+  height: 40px;
+  justify-content: center;
+  font-size: 0.88rem;
+}
+
+.upload-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  display: inline-block;
+}
+
+.upload-result-box {
+  padding: 14px 16px;
+  border-radius: 8px;
+  font-size: 0.83rem;
+  line-height: 1.55;
+}
+
+.upload-result-box.hidden {
+  display: none;
+}
+
+.upload-result-box.success {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #065f46;
+}
+
+.upload-result-box.error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #991b1b;
+}
+
+.upload-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.upload-stat-card {
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  padding: 8px;
+  text-align: center;
+}
+
+.upload-stat-val {
+  font-family: var(--font-mono, 'JetBrains Mono', monospace);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--teal, #007376);
+}
+
+.upload-stat-lbl {
+  font-size: 0.72rem;
+  color: #047857;
+  margin-top: 2px;
+}
+
+.upload-meta-note {
+  margin-top: 8px;
+  font-size: 0.76rem;
 }

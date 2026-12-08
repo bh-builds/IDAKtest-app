@@ -500,14 +500,14 @@
   </main>
 
   <!-- =====================================================================
-       UPDATE DATA POPUP MODAL (EMBEDDED EXCEL UPSERT WEB APP)
+       UPDATE DATA POPUP MODAL (SELF-CONTAINED EXCEL UPSERT)
        ===================================================================== -->
   <div id="updateDataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="updateDataModalTitle">
-    <div class="modal-card modal-lg">
+    <div class="modal-card modal-md">
       <div class="modal-header">
         <div class="modal-title">
           <h3 id="updateDataModalTitle" data-i18n="updateModalTitle">Update Data IDAK (Upload Excel)</h3>
-          <span data-i18n="updateModalSub">Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi upsert ke sheet data</span>
+          <span data-i18n="updateModalSub">Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi full upsert ke sheet data (baris 1 judul dilewati, header baris 2).</span>
         </div>
         <button type="button" class="modal-close" id="btnCloseUpdateModalX" aria-label="Tutup">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -516,25 +516,40 @@
           </svg>
         </button>
       </div>
-      <div class="modal-body upload-modal-body">
-        <iframe
-          id="uploadWebAppFrame"
-          class="upload-webapp-frame"
-          title="Form Upload & Upsert Excel IDAK"
-          src="about:blank"
-          allow="clipboard-read; clipboard-write"
-        ></iframe>
+
+      <div class="modal-body upload-native-body">
+        <label for="excelFileInput" id="excelDropzone" class="upload-dropzone">
+          <input
+            type="file"
+            id="excelFileInput"
+            class="upload-file-overlay"
+            accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
+          />
+          <div class="upload-dropzone-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+          </div>
+          <div class="upload-dropzone-label" data-i18n="dropzoneLabel">Klik untuk memilih file Excel atau seret ke sini</div>
+          <div class="upload-dropzone-hint" data-i18n="dropzoneHint">Mendukung format .xlsx dan .xls</div>
+        </label>
+
+        <div id="excelFilePill" class="upload-file-pill hidden">
+          <span id="excelSelectedFileName" class="upload-file-name">-</span>
+          <span id="excelSelectedFileSize" class="num">0 KB</span>
+        </div>
+
+        <button type="button" id="btnExcelUploadSubmit" class="btn btn-primary btn-upload-submit" disabled>
+          <span id="btnExcelUploadText" data-i18n="btnUploadUpsert">Upload &amp; Upsert ke Spreadsheet</span>
+        </button>
+
+        <div id="excelUploadResultBox" class="upload-result-box hidden"></div>
       </div>
-      <div class="modal-footer upload-modal-footer">
-        <a
-          id="uploadWebAppExternalLink"
-          class="upload-ext-link"
-          href="https://script.google.com/macros/s/AKfycbyn0qSGMiZ6tqfRfWzKIAi7OGednDS2RAkzMINhM-VHIUW2jwDWHM8xIS1V8p6w8qy0dQ/exec"
-          target="_blank"
-          rel="noopener"
-          data-i18n="openInNewTab"
-        >Buka Form di Tab Baru &rarr;</a>
-        <button type="button" id="btnDoneUpdateModal" class="btn btn-primary" data-i18n="btnDoneRefresh">Selesai &amp; Muat Ulang</button>
+
+      <div class="modal-footer">
+        <button type="button" id="btnCloseUpdateModalFooter" class="btn btn-secondary" data-i18n="btnClose">Tutup</button>
       </div>
     </div>
   </div>
