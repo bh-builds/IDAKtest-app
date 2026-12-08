@@ -3,508 +3,1309 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>IDAK Monitor — Direktorat Produksi dan Distribusi Alat Kesehatan</title>
+  <title>IDAK Monitor — Peta Sebaran &amp; Dashboard Izin Distribusi Alat Kesehatan</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --kemenkes-primary: #0f766e;
+      --kemenkes-dark: #115e59;
+      --kemenkes-accent: #14b8a6;
+      --kemenkes-soft: #f0fdfa;
+      --bg-page: #f4f7f6;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --success: #059669;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 13px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--kemenkes-primary);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 0.5px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: #f8fafc; }
+
+    .btn-primary {
+      background: var(--kemenkes-primary);
+      border-color: var(--kemenkes-primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--kemenkes-dark);
+      color: #f0fdfa;
+    }
+
+    .btn-dark {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+
+    .btn-dark:hover {
+      background: #1e293b;
+      color: #f8fafc;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 16px 20px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      padding: 10px 14px;
+      border-radius: 9px;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #991b1b;
+      font-size: 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .alert-banner.show { display: flex; }
+
+    /* KPI Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 88px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .kpi-value {
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-top: 6px;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Map & Side Panel */
+    .map-section {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .kemenkes-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--kemenkes-primary);
+      display: inline-block;
+    }
+
+    .map-wrapper {
+      position: relative;
+      height: 470px;
+      width: 100%;
+      background: #e9f1f0;
+    }
+
+    #idakMap {
+      height: 100%;
+      width: 100%;
+      z-index: 1;
+    }
+
+    /* Glassmorphism Map Overlays */
+    .map-overlay-top {
+      position: absolute;
+      top: 12px;
+      left: 52px;
+      right: 12px;
+      z-index: 500;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      flex-wrap: wrap;
+    }
+
+    .glass-pill {
+      pointer-events: auto;
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      border-radius: 9px;
+      padding: 6px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .map-legend {
+      position: absolute;
+      bottom: 14px;
+      left: 14px;
+      z-index: 500;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(203, 213, 225, 0.85);
+      border-radius: 9px;
+      padding: 9px 12px;
+      font-size: 11px;
+    }
+
+    .legend-title {
+      font-weight: 700;
+      margin-bottom: 5px;
+      color: var(--text-main);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 3px;
+      color: var(--text-muted);
+    }
+
+    .legend-swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 3px;
+      border: 1px solid rgba(15, 23, 42, 0.15);
+    }
+
+    /* Side Ranking List */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      height: 519px;
+    }
+
+    .side-search {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .input {
+      width: 100%;
+      height: 33px;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12px;
+      color: var(--text-main);
+      background: #fff;
+      outline: none;
+    }
+
+    .input:focus { border-color: var(--kemenkes-primary); }
+
+    .rank-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .rank-item {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .rank-item:hover, .rank-item.active {
+      background: var(--kemenkes-soft);
+      border-color: var(--kemenkes-accent);
+    }
+
+    .rank-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .rank-count {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--kemenkes-primary);
+      background: var(--kemenkes-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid #ccfbf1;
+      white-space: nowrap;
+    }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .chart-box {
+      padding: 14px 16px;
+      height: 250px;
+      position: relative;
+    }
+
+    /* Filter Bar & Data Table */
+    .filter-bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: 2fr repeat(4, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    thead th {
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 700;
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr:hover { background: #f8fafc; }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-active { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .badge-warn { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .badge-exp { background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; }
+
+    .pagination {
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Loader Spinner */
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid rgba(15, 118, 110, 0.25);
+      border-top-color: var(--kemenkes-primary);
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: none;
+    }
+    .spinner.active { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 1100px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .map-section { grid-template-columns: 1fr; }
+      .side-panel { height: 340px; }
+      .charts-grid { grid-template-columns: 1fr; }
+      .filter-bar { grid-template-columns: 1fr 1fr; }
+    }
+  </style>
 </head>
 <body>
-  <!-- Top Sticky Header Shell -->
-  <header class="site-header">
-    <div class="header-inner">
-      <div class="header-left">
-        <div class="brand-lockup">
-          <div class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          </div>
-          <div class="brand-text">
-            <span class="brand-title"><span class="brand-accent">IDAK</span> Monitor</span>
-            <span class="brand-subtitle" data-i18n="appSubtitle">SISTEM PEMANTAUAN IZIN DISTRIBUSI ALAT KESEHATAN</span>
-          </div>
-        </div>
 
-        <div class="header-divider"></div>
-
-        <!-- Desktop Navigation Tabs: Dashboard | Peta Sebaran | Edit -->
-        <nav class="header-nav" id="desktopNav" role="tablist">
-          <button class="nav-tab active" data-tab="dashboard" role="tab" aria-selected="true" type="button">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            <span data-i18n="tabDashboard">Dashboard</span>
-          </button>
-          <button class="nav-tab" data-tab="map" role="tab" aria-selected="false" type="button">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
-            <span data-i18n="tabMap">Peta Sebaran</span>
-          </button>
-          <button class="nav-tab" data-tab="data" role="tab" aria-selected="false" type="button">
-            <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-            <span data-i18n="tabEdit">Edit</span>
-          </button>
-        </nav>
-      </div>
-
-      <div class="header-actions" id="desktopActions">
-        <button id="btnRefresh" class="btn btn-secondary" type="button">
-          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
-          <span data-i18n="btnReload">Muat Ulang Data</span>
-        </button>
-        <button id="btnExportXlsx" class="btn btn-dark" type="button">
-          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          <span data-i18n="btnExport">Download XLSX</span>
-        </button>
-        <button id="btnOpenCreate" class="btn btn-primary" type="button">
-          <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          <span data-i18n="btnAdd">Tambah Data</span>
-        </button>
-
-        <button id="langToggle" class="btn btn-lang" type="button" aria-label="Switch Language">
-          <span id="langFlag" class="flag-circle" aria-hidden="true"></span>
-          <span id="langCode">ID</span>
-        </button>
-      </div>
-
-      <!-- Mobile / Tablet Right Controls -->
-      <div class="mobile-header-controls">
-        <button id="mobileMenuBtn" class="btn btn-secondary icon-only-btn" type="button" aria-label="Menu">
-          <svg class="ui-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
-        </button>
+  <!-- Top Navigation -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">ID</div>
+      <div>
+        <div class="brand-title">IDAK Geospatial &amp; Certificate Monitor</div>
+        <div class="brand-sub">Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan RI</div>
       </div>
     </div>
-
-    <!-- Floating Autofit Mobile Popup Menu -->
-    <div id="mobileMenuPopup" class="glass-popup hidden">
-      <button class="popup-item active" data-tab="dashboard" type="button">
-        <span data-i18n="tabDashboard">Dashboard</span>
-      </button>
-      <button class="popup-item" data-tab="map" type="button">
-        <span data-i18n="tabMap">Peta Sebaran</span>
-      </button>
-      <button class="popup-item" data-tab="data" type="button">
-        <span data-i18n="tabEdit">Edit</span>
-      </button>
-      <hr class="popup-divider" />
-      <button id="mobCreate" class="popup-item text-primary" type="button">
-        <span data-i18n="btnAdd">+ Tambah Data</span>
-      </button>
-      <button id="mobReload" class="popup-item" type="button">
-        <span data-i18n="btnReload">Muat Ulang Data</span>
-      </button>
-      <button id="mobExport" class="popup-item" type="button">
-        <span data-i18n="btnExport">Download XLSX</span>
-      </button>
-      <hr class="popup-divider" />
-      <button id="mobLang" class="popup-item" type="button">
-        <span id="mobLangLabel">Bahasa: ID / EN</span>
-      </button>
+    <div class="topbar-actions">
+      <span id="globalSpinner" class="spinner" title="Memuat data..."></span>
+      <button id="btnEndpoint" class="btn" type="button" title="Konfigurasi URL Web App GAS">API URL</button>
+      <button id="btnExportXlsx" class="btn btn-dark" type="button">Download XLSX</button>
+      <button id="btnReload" class="btn btn-primary" type="button">Muat Ulang Data</button>
     </div>
   </header>
 
-  <main class="page-shell">
-    <!-- Shared Global Filter Toolbar Card (visible on Dashboard & Edit tabs) -->
-    <section id="globalFilterSection" class="controls filter-toolbar">
-      <div class="filter-grid">
-        <div class="search-box">
-          <span class="search-icon">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </span>
-          <input type="search" id="filterSearch" data-i18n-placeholder="searchPlaceholder" placeholder="Cari perusahaan, no. permohonan, NIB, produk..." />
-        </div>
-
-        <select id="filterProvinsi" aria-label="Provinsi">
-          <option value="" data-i18n="allProvinsi">Semua Provinsi</option>
-        </select>
-
-        <select id="filterPermodalan" aria-label="Status Permodalan">
-          <option value="" data-i18n="allPermodalan">Semua Permodalan</option>
-        </select>
-
-        <select id="filterJenis" aria-label="Jenis Permohonan">
-          <option value="" data-i18n="allJenis">Semua Jenis Permohonan</option>
-        </select>
-
-        <select id="filterKategori" aria-label="Kategori">
-          <option value="" data-i18n="allKategori">Semua Kategori Alkes</option>
-        </select>
-
-        <select id="filterExp" aria-label="Status Masa Berlaku">
-          <option value="" data-i18n="allExp">Semua Masa Berlaku</option>
-          <option value="active" data-i18n="expActive">Aktif</option>
-          <option value="expiring_90d" data-i18n="expSoon">Akan Kadaluarsa (≤ 90 Hari)</option>
-          <option value="expired" data-i18n="expExpired">Kadaluarsa</option>
-        </select>
-
-        <button id="btnResetFilters" class="btn btn-secondary" type="button" data-i18n="btnReset">Reset</button>
-      </div>
-    </section>
-
-    <!-- Loading Indicator -->
-    <div id="loadingOverlay" class="loader-bar hidden">
-      <div class="spinner"></div>
-      <span data-i18n="loadingText">Memuat data dari server...</span>
+  <main class="container">
+    <!-- Error / Status Alert -->
+    <div id="alertBanner" class="alert-banner" role="alert">
+      <span id="alertText"></span>
+      <button id="btnCloseAlert" class="btn" type="button" style="height:26px;padding:0 8px;">Tutup</button>
     </div>
 
-    <!-- ===================================================================== -->
-    <!-- TAB 1: DASHBOARD VIEW (KPIs + CHARTS)                                 -->
-    <!-- ===================================================================== -->
-    <section id="view-dashboard" class="tab-view active">
-      <div class="kpi-strip">
-        <article class="kpi-card highlight">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="kpiTotal">Total Sertifikat / Permohonan</span>
-            <strong class="kpi-value" id="kpiTotal">—</strong>
-            <span class="kpi-sub" id="kpiNominal">PNBP: Rp 0</span>
-          </div>
-        </article>
-
-        <article class="kpi-card lime">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="kpiActive">Sertifikat Aktif</span>
-            <strong class="kpi-value text-emerald" id="kpiActive">—</strong>
-            <span class="kpi-sub" data-i18n="kpiActiveSub">Masa berlaku masih aktif</span>
-          </div>
-        </article>
-
-        <article class="kpi-card amber">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="kpiExpiring">Akan Kadaluarsa (≤ 90 Hari)</span>
-            <strong class="kpi-value text-amber" id="kpiExpiring">—</strong>
-            <span class="kpi-sub" data-i18n="kpiExpiringSub">Perlu pemantauan perpanjangan</span>
-          </div>
-        </article>
-
-        <article class="kpi-card danger">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="kpiExpired">Kadaluarsa</span>
-            <strong class="kpi-value text-rose" id="kpiExpired">—</strong>
-            <span class="kpi-sub" data-i18n="kpiExpiredSub">Melewati tanggal berakhir</span>
-          </div>
-        </article>
+    <!-- KPI Cards -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Total Sertifikat IDAK</div>
+        <div id="kpiTotal" class="kpi-value">—</div>
+        <div class="kpi-sub">Rekapitulasi Bulanan</div>
       </div>
-
-      <div class="charts-grid">
-        <article class="surface-card chart-card">
-          <div class="card-head">
-            <h3 data-i18n="chartProvinsi">Top 10 Provinsi Persebaran IDAK</h3>
-          </div>
-          <div class="chart-wrap"><canvas id="chartProvinsi"></canvas></div>
-        </article>
-
-        <article class="surface-card chart-card">
-          <div class="card-head">
-            <h3 data-i18n="chartKategori">Distribusi Kategori Alat Kesehatan</h3>
-          </div>
-          <div class="chart-wrap"><canvas id="chartKategori"></canvas></div>
-        </article>
-
-        <article class="surface-card chart-card">
-          <div class="card-head">
-            <h3 data-i18n="chartPermohonan">Berdasarkan Jenis Permohonan &amp; Permodalan</h3>
-          </div>
-          <div class="chart-wrap"><canvas id="chartPermohonan"></canvas></div>
-        </article>
-
-        <article class="surface-card chart-card">
-          <div class="card-head">
-            <h3 data-i18n="chartTahun">Tren Penerbitan per Tahun</h3>
-          </div>
-          <div class="chart-wrap"><canvas id="chartTahun"></canvas></div>
-        </article>
+      <div class="kpi-card">
+        <div class="kpi-label">Sertifikat Aktif</div>
+        <div id="kpiActive" class="kpi-value" style="color:var(--success);">—</div>
+        <div class="kpi-sub">Masa berlaku &gt; 90 hari</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Segera Berakhir (&le;90 Hari)</div>
+        <div id="kpiExpiring" class="kpi-value" style="color:var(--warning);">—</div>
+        <div class="kpi-sub">Perlu pemantauan perpanjangan</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Kedaluwarsa</div>
+        <div id="kpiExpired" class="kpi-value" style="color:var(--danger);">—</div>
+        <div class="kpi-sub">Melewati Tgl Exp</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Nominal PNBP</div>
+        <div id="kpiPnbp" class="kpi-value" style="font-size:18px;">—</div>
+        <div class="kpi-sub">Akumulasi filter aktif</div>
       </div>
     </section>
 
-    <!-- ===================================================================== -->
-    <!-- TAB 2: PETA SEBARAN (PROVINCE CHOROPLETH + KAB./KOTA DRILLDOWN)       -->
-    <!-- ===================================================================== -->
-    <section id="view-map" class="tab-view hidden">
-      <!-- Map Summary Strip -->
-      <div class="map-kpi-strip">
-        <article class="kpi-card highlight">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>
+    <!-- Interactive Map & Province / Kab-Kota Drilldown -->
+    <section class="map-section">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">
+            <span class="kemenkes-dot"></span>
+            <span id="mapHeadingTitle">Peta Sebaran Sertifikat IDAK — NASIONAL (38 Provinsi)</span>
           </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="mapKpiProv">Provinsi Terdata (mappivot)</span>
-            <strong class="kpi-value" id="mapTotalProv">—</strong>
-            <span class="kpi-sub" data-i18n="mapKpiProvSub">Sebaran tingkat provinsi</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <select id="basemapSelect" class="input" style="width:auto;height:30px;">
+              <option value="cartoLight">Basemap: CARTO Positron (Light)</option>
+              <option value="osm">Basemap: OpenStreetMap</option>
+              <option value="cartoVoyager">Basemap: CARTO Voyager</option>
+            </select>
+            <button id="btnResetMap" class="btn" type="button" style="height:30px;">Reset Nasional</button>
           </div>
-        </article>
-
-        <article class="kpi-card lime">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="mapKpiCert">Total Jumlah Sertifikat</span>
-            <strong class="kpi-value text-emerald" id="mapTotalCert">—</strong>
-            <span class="kpi-sub" data-i18n="mapKpiCertSub">Akumulasi sheet mappivot</span>
-          </div>
-        </article>
-
-        <article class="kpi-card amber">
-          <div class="kpi-icon">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          </div>
-          <div class="kpi-meta">
-            <span class="kpi-label" data-i18n="mapKpiSelected">Provinsi Dipilih</span>
-            <strong class="kpi-value map-selected-title" id="mapSelectedProvName" data-i18n="mapSelectHint">Klik Provinsi pada Peta</strong>
-            <span class="kpi-sub" id="mapSelectedProvSub" data-i18n="mapSelectSubHint">Untuk melihat rincian Kab./Kota</span>
-          </div>
-        </article>
-      </div>
-
-      <!-- 2-Column Split: Choropleth Map (Left) + Kab./Kota Breakdown Panel (Right) -->
-      <div class="map-workspace-grid">
-        <article class="surface-card map-canvas-card">
-          <div class="card-head map-card-head">
-            <div>
-              <h3 data-i18n="mapCardTitle">Peta Sebaran Sertifikat IDAK per Provinsi</h3>
-              <p class="card-sub-note" data-i18n="mapCardSub">Sumber: sheet mappivot (Provinsi &amp; JumlahSertifikat). Klik wilayah provinsi untuk detail Kab./Kota.</p>
+        </div>
+        <div class="map-wrapper">
+          <div id="idakMap"></div>
+          <div class="map-overlay-top">
+            <div class="glass-pill">
+              <span class="kemenkes-dot"></span>
+              <span id="mapBreadcrumb">Level: Provinsi (Klik provinsi untuk drill-down Kab./Kota)</span>
             </div>
-            <button id="btnResetMapZoom" class="btn btn-secondary" type="button" data-i18n="btnResetZoom">Reset Peta</button>
+            <div id="mapHoverStat" class="glass-pill">Arahkan kursor ke wilayah</div>
           </div>
-
-          <div class="leaflet-container-wrap">
-            <div id="indonesiaMap" aria-label="Peta Sebaran IDAK per Provinsi"></div>
-            <div class="map-legend-box" id="mapLegend">
-              <div class="legend-title" data-i18n="legendTitle">Jumlah Sertifikat</div>
-              <div class="legend-items">
-                <div class="legend-row"><span class="legend-swatch" style="background:#007376;"></span><span>&ge; 500</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#16AF97;"></span><span>200 – 499</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#43B178;"></span><span>100 – 199</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#06B3BC;"></span><span>50 – 99</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#C3B82B;"></span><span>20 – 49</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#D2DB2F;"></span><span>1 – 19</span></div>
-                <div class="legend-row"><span class="legend-swatch" style="background:#F4F7C2;"></span><span>0 / Belum Ada</span></div>
-              </div>
-            </div>
+          <div class="map-legend">
+            <div class="legend-title">Jumlah Sertifikat</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#0f766e;"></span> &gt; 200 Sertifikat</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#14b8a6;"></span> 51 – 200 Sertifikat</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#5eead4;"></span> 11 – 50 Sertifikat</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#ccfbf1;"></span> 1 – 10 Sertifikat</div>
+            <div class="legend-item"><span class="legend-swatch" style="background:#e2e8f0;"></span> 0 Sertifikat</div>
           </div>
-        </article>
-
-        <!-- Right Panel: Kab./Kota Detail from Rekapitulasi Bulanan -->
-        <aside class="surface-card map-detail-card">
-          <div class="card-head map-detail-head">
-            <div>
-              <h3 id="drilldownTitle" data-i18n="drilldownDefaultTitle">Rincian Kab./Kota</h3>
-              <p class="card-sub-note" id="drilldownSubtitle" data-i18n="drilldownDefaultSub">Sumber: sheet Rekapitulasi Bulanan (1 baris = 1 sertifikat)</p>
-            </div>
-            <span class="period-badge" id="drilldownBadge">0</span>
-          </div>
-
-          <div class="drilldown-search-wrap">
-            <input type="search" id="kabSearchInput" data-i18n-placeholder="kabSearchPlaceholder" placeholder="Filter Kab./Kota atau Provinsi..." />
-          </div>
-
-          <div class="drilldown-table-wrap">
-            <table class="data-grid-table drilldown-table">
-              <thead>
-                <tr>
-                  <th style="width:44px;">No</th>
-                  <th id="drilldownColName" data-i18n="thProvOrKab">Provinsi / Kab./Kota</th>
-                  <th style="text-align:right;" data-i18n="thJumlahSertifikat">Jumlah</th>
-                </tr>
-              </thead>
-              <tbody id="drilldownTableBody">
-                <tr><td colspan="3" class="empty-cell" data-i18n="loadingText">Memuat data peta...</td></tr>
-              </tbody>
-            </table>
-          </div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ===================================================================== -->
-    <!-- TAB 3: EDIT (DATA TABLE & CRUD VIEW)                                  -->
-    <!-- ===================================================================== -->
-    <section id="view-data" class="tab-view hidden">
-      <div class="table-toolbar">
-        <div class="table-meta" id="tableMetaText">Menampilkan 0 data</div>
-        <div class="page-size-wrap">
-          <label for="pageSizeSelect" data-i18n="rowsPerPage">Baris per halaman:</label>
-          <select id="pageSizeSelect">
-            <option value="25">25</option>
-            <option value="50" selected>50</option>
-            <option value="100">100</option>
-            <option value="250">250</option>
-          </select>
         </div>
       </div>
 
-      <div class="table-wrapper">
-        <table id="idakTable" class="data-grid-table">
+      <aside class="card side-panel">
+        <div class="card-header">
+          <div class="card-title" id="sidePanelTitle">Sebaran per Provinsi</div>
+          <span id="sideTotalBadge" class="rank-count">0</span>
+        </div>
+        <div class="side-search">
+          <input id="sideSearchInput" class="input" type="search" placeholder="Cari provinsi atau kab./kota..." />
+        </div>
+        <div id="rankList" class="rank-list"></div>
+      </aside>
+    </section>
+
+    <!-- Analytical Charts -->
+    <section class="charts-grid">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Distribusi Kategori Produk</div></div>
+        <div class="chart-box"><canvas id="chartKategori"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Jenis Permohonan &amp; Permodalan</div></div>
+        <div class="chart-box"><canvas id="chartJenis"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Tren Penerbitan per Tahun</div></div>
+        <div class="chart-box"><canvas id="chartTahun"></canvas></div>
+      </div>
+    </section>
+
+    <!-- Filter & Records Table -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="kemenkes-dot"></span> Daftar Perusahaan Pemegang Sertifikat IDAK</div>
+        <span id="tableCountLabel" style="font-size:12px;color:var(--text-muted);">Memuat...</span>
+      </div>
+      <div class="filter-bar">
+        <input id="filterSearch" class="input" type="search" placeholder="Cari perusahaan, nomor permohonan, NIB, sertifikat..." />
+        <select id="filterProvinsi" class="input"><option value="">Semua Provinsi</option></select>
+        <select id="filterKategori" class="input"><option value="">Semua Kategori</option></select>
+        <select id="filterPermodalan" class="input"><option value="">Semua Permodalan</option></select>
+        <select id="filterExpStatus" class="input">
+          <option value="">Semua Status Masa Berlaku</option>
+          <option value="active">Aktif (&gt; 90 Hari)</option>
+          <option value="expiring_90d">Segera Berakhir (&le; 90 Hari)</option>
+          <option value="expired">Kedaluwarsa</option>
+        </select>
+        <button id="btnClearFilters" class="btn" type="button">Reset Filter</button>
+      </div>
+      <div class="table-wrap">
+        <table>
           <thead>
             <tr>
-              <th class="sticky-col col-no">No</th>
-              <th class="sticky-col col-name" data-i18n="thPerusahaan">Nama Perusahaan</th>
-              <th data-i18n="thNoPermohonan">No. Permohonan</th>
-              <th data-i18n="thNib">NIB</th>
-              <th data-i18n="thProvinsi">Provinsi</th>
-              <th data-i18n="thKabKota">Kab./Kota</th>
-              <th data-i18n="thJenis">Jenis Permohonan</th>
-              <th data-i18n="thPermodalan">Permodalan</th>
-              <th data-i18n="thKategori">Kategori</th>
-              <th data-i18n="thTglTerbit">Tgl Terbit</th>
-              <th data-i18n="thTglExp">Tgl Exp</th>
-              <th data-i18n="thStatus">Status</th>
-              <th class="col-actions" data-i18n="thAksi">Aksi</th>
+              <th>No</th>
+              <th>Nomor Permohonan</th>
+              <th>Nama Perusahaan</th>
+              <th>Provinsi</th>
+              <th>Kab./Kota</th>
+              <th>Kategori</th>
+              <th>Permodalan</th>
+              <th>Tgl Terbit</th>
+              <th>Tgl Exp</th>
+              <th>Status</th>
             </tr>
           </thead>
-          <tbody id="idakTableBody">
-            <tr><td colspan="13" class="empty-cell">Memuat data...</td></tr>
+          <tbody id="recordsTbody">
+            <tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-muted);">Memuat data dari Google Sheets...</td></tr>
           </tbody>
         </table>
       </div>
-
-      <div class="pagination-bar">
-        <button id="btnPrevPage" class="btn btn-secondary" type="button" disabled>&larr; <span data-i18n="prev">Sebelumnya</span></button>
-        <span id="pageIndicator" class="period-badge">1 / 1</span>
-        <button id="btnNextPage" class="btn btn-secondary" type="button" disabled><span data-i18n="next">Berikutnya</span> &rarr;</button>
+      <div class="pagination">
+        <span id="pageInfo">Halaman 1 dari 1</span>
+        <div style="display:flex;gap:6px;">
+          <button id="btnPrevPage" class="btn" type="button" style="height:30px;">&larr; Sebelumnya</button>
+          <button id="btnNextPage" class="btn" type="button" style="height:30px;">Berikutnya &rarr;</button>
+        </div>
       </div>
     </section>
-
-    <footer class="site-footer">
-      <p class="site-footer-text">Direktorat Produksi dan Distribusi Alat Kesehatan — Kementerian Kesehatan Republik Indonesia</p>
-    </footer>
   </main>
 
-  <!-- ======================================================================= -->
-  <!-- DETAIL INSPECTOR MODAL                                                  -->
-  <!-- ======================================================================= -->
-  <div id="detailModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-lg">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="detailTitle">Detail Perusahaan</h3>
-          <span id="detailSubtitle" class="is-mono"></span>
-        </div>
-        <button class="modal-close" data-close="detailModal" type="button" aria-label="Close">
-          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="modal-body" id="detailBody"></div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" data-close="detailModal" type="button" data-i18n="btnClose">Tutup</button>
-      </div>
-    </div>
-  </div>
+  <script>
+    // =========================================================================
+    // CONFIGURATION
+    // =========================================================================
+    const DEFAULT_GAS_URL = localStorage.getItem('idak_gas_url') || 'https://script.google.com/macros/s/YOUR_DEPLOYMENT_ID/exec';
+    const ADM1_GEOJSON_URL = 'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
+    const ADM2_GEOJSON_URL = 'https://raw.githubusercontent.com/Alf-Anas/batas-administrasi-indonesia/main/KAB_KOTA_INDONESIA.geojson';
 
-  <!-- ======================================================================= -->
-  <!-- CREATE / EDIT CRUD MODAL                                                -->
-  <!-- ======================================================================= -->
-  <div id="crudModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
-    <div class="modal-card modal-xl">
-      <div class="modal-header">
-        <div class="modal-title">
-          <h3 id="crudModalTitle" data-i18n="modalCreateTitle">Tambah Data IDAK</h3>
-        </div>
-        <button class="modal-close" data-close="crudModal" type="button" aria-label="Close">
-          <svg class="ui-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
+    const TILE_PROVIDERS = {
+      cartoLight: {
+        url: 'https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd'
+      },
+      osm: {
+        url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+        attribution: '&copy; OpenStreetMap contributors',
+        subdomains: 'abc'
+      },
+      cartoVoyager: {
+        url: 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+        attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+        subdomains: 'abcd'
+      }
+    };
 
-      <div class="form-tabs" id="formSectionTabs">
-        <button type="button" class="form-tab active" data-section="sec-company" data-i18n="secCompany">1. Identitas &amp; Legalitas</button>
-        <button type="button" class="form-tab" data-section="sec-location" data-i18n="secLocation">2. Kantor, Gudang &amp; Bengkel</button>
-        <button type="button" class="form-tab" data-section="sec-license" data-i18n="secLicense">3. Perizinan &amp; Produk</button>
-        <button type="button" class="form-tab" data-section="sec-admin" data-i18n="secAdmin">4. Administrasi &amp; PNBP</button>
-      </div>
+    const state = {
+      gasUrl: DEFAULT_GAS_URL,
+      page: 1,
+      limit: 25,
+      totalPages: 1,
+      currentRows: [],
+      mapData: { provinces: [], kabKotaByProvinsi: {} },
+      adm1Geo: null,
+      adm2Geo: null,
+      selectedProvince: null,
+      charts: {}
+    };
 
-      <form id="crudForm" class="modal-body">
-        <div id="sec-company" class="form-section active">
-          <div class="form-grid-2">
-            <div class="form-group"><label data-i18n="lblNoPermohonan">Nomor Permohonan *</label><input type="text" name="Nomor Permohonan" required /></div>
-            <div class="form-group"><label data-i18n="lblNamaPerusahaan">Nama Perusahaan *</label><input type="text" name="Nama Perusahaan" required /></div>
-            <div class="form-group"><label>NIB</label><input type="text" name="NIB" /></div>
-            <div class="form-group"><label>NPWP</label><input type="text" name="NPWP" /></div>
-            <div class="form-group"><label data-i18n="lblDirektur">Direktur</label><input type="text" name="Direktur" /></div>
-            <div class="form-group"><label>PJT (Penanggung Jawab Teknis)</label><input type="text" name="PJT" /></div>
-            <div class="form-group"><label data-i18n="lblPermodalan">Status Permodalan</label>
-              <select name="Status Permodalan">
-                <option value="">-</option>
-                <option value="PMDN">PMDN</option>
-                <option value="PMA">PMA</option>
-              </select>
-            </div>
-            <div class="form-group"><label>Trader ID</label><input type="text" name="Trader ID" /></div>
-            <div class="form-group"><label>Email Kantor</label><input type="email" name="Email Kantor" /></div>
-            <div class="form-group"><label>Telp Kantor</label><input type="text" name="Telp Kantor" /></div>
-            <div class="form-group"><label>Nama User</label><input type="text" name="Nama User" /></div>
-            <div class="form-group"><label>Email User</label><input type="email" name="Email User" /></div>
-            <div class="form-group"><label>Telp User</label><input type="text" name="Telp User" /></div>
-          </div>
-        </div>
+    // =========================================================================
+    // MAP INITIALIZATION (KEYLESS TILES — NO API KEY REQUIRED)
+    // =========================================================================
+    const map = L.map('idakMap', {
+      center: [-2.4, 118.0],
+      zoom: 5,
+      minZoom: 4,
+      maxZoom: 14,
+      zoomControl: true
+    });
 
-        <div id="sec-location" class="form-section hidden">
-          <div class="form-grid-2">
-            <div class="form-group full-span"><label>Alamat Perusahaan</label><textarea name="Alamat Perusahaan" rows="2"></textarea></div>
-            <div class="form-group"><label>Provinsi</label><input type="text" name="Provinsi" /></div>
-            <div class="form-group"><label>Kab./Kota</label><input type="text" name="Kab./Kota" /></div>
+    let activeTileLayer = L.tileLayer(TILE_PROVIDERS.cartoLight.url, {
+      attribution: TILE_PROVIDERS.cartoLight.attribution,
+      subdomains: TILE_PROVIDERS.cartoLight.subdomains,
+      maxZoom: 19
+    }).addTo(map);
 
-            <div class="form-group full-span"><label>Alamat Gudang</label><textarea name="Alamat Gudang" rows="2"></textarea></div>
-            <div class="form-group"><label>Provinsi Gudang</label><input type="text" name="Provinsi Gudang" /></div>
-            <div class="form-group"><label>Kab./Kota Gudang</label><input type="text" name="Kab./Kota Gudang" /></div>
+    let geoLayer = null;
 
-            <div class="form-group full-span"><label>Alamat Bengkel</label><textarea name="Alamat Bengkel" rows="2"></textarea></div>
-            <div class="form-group"><label>Provinsi Bengkel</label><input type="text" name="Provinsi Bengkel" /></div>
-            <div class="form-group"><label>Kab./Kota Bengkel</label><input type="text" name="Kab./Kota Bengkel" /></div>
-          </div>
-        </div>
+    document.getElementById('basemapSelect').addEventListener('change', function(e) {
+      const cfg = TILE_PROVIDERS[e.target.value] || TILE_PROVIDERS.cartoLight;
+      if (activeTileLayer) map.removeLayer(activeTileLayer);
+      activeTileLayer = L.tileLayer(cfg.url, {
+        attribution: cfg.attribution,
+        subdomains: cfg.subdomains,
+        maxZoom: 19
+      }).addTo(map);
+    });
 
-        <div id="sec-license" class="form-section hidden">
-          <div class="form-grid-2">
-            <div class="form-group"><label>Jenis Permohonan</label><input type="text" name="Jenis Permohonan" placeholder="Baru / Perubahan / Perpanjangan" /></div>
-            <div class="form-group"><label>Status Permohonan</label><input type="text" name="Status Permohonan" /></div>
-            <div class="form-group"><label>Nomor Sertifikat</label><input type="text" name="Nomor Sertifikat" /></div>
-            <div class="form-group"><label>ID Izin</label><input type="text" name="ID Izin" /></div>
-            <div class="form-group"><label>Tgl Terbit</label><input type="date" name="Tgl Terbit" /></div>
-            <div class="form-group"><label>Tgl Exp</label><input type="date" name="Tgl Exp" /></div>
-            <div class="form-group"><label>No CDAKB</label><input type="text" name="No CDAKB" /></div>
-            <div class="form-group full-span"><label>Jenis Perubahan</label><textarea name="Jenis Perubahan" rows="2"></textarea></div>
-            <div class="form-group full-span"><label>Kategori</label><textarea name="Kategori" rows="2" placeholder="Elektromedik Non Radiasi, Non Elektromedik Steril, ..."></textarea></div>
-            <div class="form-group full-span"><label>Jenis Produk</label><textarea name="Jenis Produk" rows="3"></textarea></div>
-          </div>
-        </div>
+    // =========================================================================
+    // NORMALIZATION HELPERS FOR INDONESIA PROVINCE & KAB/KOTA MATCHING
+    // =========================================================================
+    function normRegionName(str) {
+      return String(str || '')
+        .toUpperCase()
+        .replace(/^PROVINSI\s+/i, '')
+        .replace(/^DKI\s+/i, 'DKI ')
+        .replace(/^DI\s+/i, 'DI ')
+        .replace(/\bDAERAH ISTIMEWA\b/g, 'DI')
+        .replace(/\bDAERAH KHUSUS IBUKOTA\b/g, 'DKI')
+        .replace(/[^A-Z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
 
-        <div id="sec-admin" class="form-section hidden">
-          <div class="form-grid-2">
-            <div class="form-group"><label>Kode Billing</label><input type="text" name="Kode Billing" /></div>
-            <div class="form-group"><label>Nominal (Rp)</label><input type="number" name="Nominal" /></div>
-            <div class="form-group"><label>Nomor NTB</label><input type="text" name="Nomor NTB" /></div>
-            <div class="form-group"><label>Nomor NTPN</label><input type="text" name="Nomor NTPN" /></div>
-            <div class="form-group"><label>Tgl Bayar</label><input type="date" name="Tgl Bayar" /></div>
-            <div class="form-group"><label>Tgl SPB</label><input type="date" name="Tgl SPB" /></div>
-            <div class="form-group"><label>Tgl Pengajuan</label><input type="text" name="Tgl Pengajuan" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
-            <div class="form-group"><label>Kirim TD 1</label><input type="text" name="Kirim TD 1" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
-            <div class="form-group"><label>Kirim TD 2</label><input type="text" name="Kirim TD 2" placeholder="YYYY-MM-DD HH:mm:ss" /></div>
-          </div>
-        </div>
+    function getChoroplethColor(count) {
+      if (count > 200) return '#0f766e';
+      if (count > 50) return '#14b8a6';
+      if (count > 10) return '#5eead4';
+      if (count > 0) return '#ccfbf1';
+      return '#e2e8f0';
+    }
 
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-close="crudModal" data-i18n="btnCancel">Batal</button>
-          <button type="submit" id="btnSaveCrud" class="btn btn-primary" data-i18n="btnSave">Simpan Data</button>
-        </div>
-      </form>
-    </div>
-  </div>
+    function extractPropName(props, keys) {
+      if (!props) return '';
+      for (let i = 0; i < keys.length; i++) {
+        if (props[keys[i]]) return String(props[keys[i]]).trim();
+      }
+      return '';
+    }
 
-  <!-- Toast Notification -->
-  <div id="toast" class="toast-banner"></div>
+    // =========================================================================
+    // API FETCHING
+    // =========================================================================
+    function setLoading(isLoading) {
+      document.getElementById('globalSpinner').classList.toggle('active', isLoading);
+    }
 
-  <script src="app.js"></script>
+    function showAlert(msg) {
+      const banner = document.getElementById('alertBanner');
+      document.getElementById('alertText').textContent = msg;
+      banner.classList.add('show');
+    }
+
+    function hideAlert() {
+      document.getElementById('alertBanner').classList.remove('show');
+    }
+
+    async function fetchGas(paramsObj) {
+      if (!state.gasUrl || state.gasUrl.indexOf('YOUR_DEPLOYMENT_ID') !== -1) {
+        throw new Error('URL Google Apps Script belum diatur. Klik tombol "API URL" di kanan atas untuk memasukkan URL /exec Anda.');
+      }
+      const url = new URL(state.gasUrl);
+      Object.keys(paramsObj).forEach(function(k) {
+        if (paramsObj[k] !== '' && paramsObj[k] !== null && paramsObj[k] !== undefined) {
+          url.searchParams.set(k, paramsObj[k]);
+        }
+      });
+
+      const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+      if (!res.ok) throw new Error('HTTP Error ' + res.status);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+      return json;
+    }
+
+    function getActiveFilterParams() {
+      return {
+        q: document.getElementById('filterSearch').value.trim(),
+        provinsi: document.getElementById('filterProvinsi').value,
+        kategori: document.getElementById('filterKategori').value,
+        statusPermodalan: document.getElementById('filterPermodalan').value,
+        expStatus: document.getElementById('filterExpStatus').value
+      };
+    }
+
+    // =========================================================================
+    // LOAD ALL DATA
+    // =========================================================================
+    async function loadAllData() {
+      hideAlert();
+      setLoading(true);
+      try {
+        const [filtersRes, mapRes] = await Promise.all([
+          fetchGas({ action: 'filters' }),
+          fetchGas({ action: 'map' })
+        ]);
+
+        populateFilterDropdowns(filtersRes.filters || {});
+        state.mapData = {
+          provinces: mapRes.provinces || [],
+          kabKotaByProvinsi: mapRes.kabKotaByProvinsi || {}
+        };
+
+        await ensureGeoJsonLoaded();
+        renderProvinceMap();
+        await refreshDashboardAndTable();
+      } catch (err) {
+        showAlert('Gagal memuat data: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function refreshDashboardAndTable() {
+      setLoading(true);
+      try {
+        const filters = getActiveFilterParams();
+        const [dashRes, listRes] = await Promise.all([
+          fetchGas(Object.assign({ action: 'dashboard' }, filters)),
+          fetchGas(Object.assign({ action: 'list', page: state.page, limit: state.limit }, filters))
+        ]);
+
+        renderDashboard(dashRes.dashboard || {});
+        renderTable(listRes.data || [], listRes.meta || {});
+      } catch (err) {
+        showAlert('Error Dashboard/Tabel: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function ensureGeoJsonLoaded() {
+      if (!state.adm1Geo) {
+        const r1 = await fetch(ADM1_GEOJSON_URL);
+        if (r1.ok) state.adm1Geo = await r1.json();
+      }
+    }
+
+    async function ensureAdm2Loaded() {
+      if (!state.adm2Geo) {
+        const r2 = await fetch(ADM2_GEOJSON_URL);
+        if (r2.ok) state.adm2Geo = await r2.json();
+      }
+    }
+
+    // =========================================================================
+    // MAP RENDERING (ADM1 PROVINCE & ADM2 KAB./KOTA DRILL-DOWN)
+    // =========================================================================
+    function buildProvinceLookupMap() {
+      const lookup = {};
+      (state.mapData.provinces || []).forEach(function(item) {
+        const key = normRegionName(item.provinsi);
+        lookup[key] = {
+          label: item.provinsi,
+          count: Number(item.jumlahSertifikat) || 0
+        };
+      });
+      return lookup;
+    }
+
+    function renderProvinceMap() {
+      state.selectedProvince = null;
+      document.getElementById('mapHeadingTitle').textContent = 'Peta Sebaran Sertifikat IDAK — NASIONAL';
+      document.getElementById('mapBreadcrumb').textContent = 'Level: Provinsi (Klik provinsi untuk melihat Kab./Kota)';
+      document.getElementById('sidePanelTitle').textContent = 'Sebaran per Provinsi';
+
+      const provLookup = buildProvinceLookupMap();
+
+      if (geoLayer) map.removeLayer(geoLayer);
+
+      if (state.adm1Geo) {
+        geoLayer = L.geoJSON(state.adm1Geo, {
+          style: function(feature) {
+            const rawName = extractPropName(feature.properties, ['Propinsi', 'PROVINSI', 'NAME_1', 'provinsi', 'name']);
+            const info = provLookup[normRegionName(rawName)];
+            const count = info ? info.count : 0;
+            return {
+              fillColor: getChoroplethColor(count),
+              weight: 1.2,
+              opacity: 1,
+              color: '#ffffff',
+              fillOpacity: 0.85
+            };
+          },
+          onEachFeature: function(feature, layer) {
+            const rawName = extractPropName(feature.properties, ['Propinsi', 'PROVINSI', 'NAME_1', 'provinsi', 'name']);
+            const info = provLookup[normRegionName(rawName)];
+            const displayName = info ? info.label : rawName;
+            const count = info ? info.count : 0;
+
+            layer.bindTooltip('<strong>' + displayName + '</strong><br/>' + count.toLocaleString('id-ID') + ' Sertifikat', {
+              sticky: true
+            });
+
+            layer.on({
+              mouseover: function(e) {
+                e.target.setStyle({ weight: 2.2, color: '#0f172a', fillOpacity: 0.95 });
+                document.getElementById('mapHoverStat').textContent = displayName + ': ' + count.toLocaleString('id-ID') + ' Sertifikat';
+              },
+              mouseout: function(e) {
+                geoLayer.resetStyle(e.target);
+                document.getElementById('mapHoverStat').textContent = 'Arahkan kursor ke wilayah';
+              },
+              click: function() {
+                drillDownToProvince(displayName, layer.getBounds());
+              }
+            });
+          }
+        }).addTo(map);
+
+        map.setView([-2.4, 118.0], 5);
+      }
+
+      renderSideRanking(
+        (state.mapData.provinces || []).map(function(p) {
+          return { name: p.provinsi, count: Number(p.jumlahSertifikat) || 0 };
+        }),
+        true
+      );
+    }
+
+    async function drillDownToProvince(provinceName, bounds) {
+      state.selectedProvince = provinceName;
+      document.getElementById('mapHeadingTitle').textContent = 'Peta Sebaran Kab./Kota — ' + provinceName.toUpperCase();
+      document.getElementById('mapBreadcrumb').textContent = 'Provinsi: ' + provinceName + ' (Klik "Reset Nasional" untuk kembali)';
+      document.getElementById('sidePanelTitle').textContent = 'Kab./Kota di ' + provinceName;
+
+      // Sync table filter to clicked province
+      const provSelect = document.getElementById('filterProvinsi');
+      for (let i = 0; i < provSelect.options.length; i++) {
+        if (normRegionName(provSelect.options[i].value) === normRegionName(provinceName)) {
+          provSelect.value = provSelect.options[i].value;
+          state.page = 1;
+          refreshDashboardAndTable();
+          break;
+        }
+      }
+
+      // Find Kab/Kota counts for this province from kabKotaByProvinsi
+      const allKabMap = state.mapData.kabKotaByProvinsi || {};
+      let kabCountsObj = {};
+      Object.keys(allKabMap).forEach(function(provKey) {
+        if (normRegionName(provKey) === normRegionName(provinceName)) {
+          kabCountsObj = allKabMap[provKey];
+        }
+      });
+
+      const kabLookup = {};
+      const kabList = [];
+      Object.keys(kabCountsObj).forEach(function(kabName) {
+        const cnt = Number(kabCountsObj[kabName]) || 0;
+        kabLookup[normRegionName(kabName)] = { label: kabName, count: cnt };
+        kabList.push({ name: kabName, count: cnt });
+      });
+
+      renderSideRanking(kabList, false);
+
+      if (bounds && bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [24, 24] });
+      }
+
+      setLoading(true);
+      try {
+        await ensureAdm2Loaded();
+        if (state.adm2Geo) {
+          const targetProvNorm = normRegionName(provinceName);
+          const filteredFeatures = (state.adm2Geo.features || []).filter(function(f) {
+            const pName = extractPropName(f.properties, ['PROVINSI', 'Propinsi', 'NAME_1', 'WADMPR']);
+            return normRegionName(pName) === targetProvNorm;
+          });
+
+          if (filteredFeatures.length > 0) {
+            if (geoLayer) map.removeLayer(geoLayer);
+            geoLayer = L.geoJSON({ type: 'FeatureCollection', features: filteredFeatures }, {
+              style: function(feature) {
+                const kName = extractPropName(feature.properties, ['KAB_KOTA', 'NAME_2', 'WADMKK', 'Kabupaten']);
+                const info = kabLookup[normRegionName(kName)];
+                const count = info ? info.count : 0;
+                return {
+                  fillColor: getChoroplethColor(count),
+                  weight: 1.2,
+                  opacity: 1,
+                  color: '#ffffff',
+                  fillOpacity: 0.85
+                };
+              },
+              onEachFeature: function(feature, layer) {
+                const kName = extractPropName(feature.properties, ['KAB_KOTA', 'NAME_2', 'WADMKK', 'Kabupaten']);
+                const info = kabLookup[normRegionName(kName)];
+                const label = info ? info.label : kName;
+                const count = info ? info.count : 0;
+
+                layer.bindTooltip('<strong>' + label + '</strong><br/>' + count.toLocaleString('id-ID') + ' Sertifikat', {
+                  sticky: true
+                });
+
+                layer.on({
+                  mouseover: function(e) {
+                    e.target.setStyle({ weight: 2.2, color: '#0f172a', fillOpacity: 0.95 });
+                    document.getElementById('mapHoverStat').textContent = label + ': ' + count.toLocaleString('id-ID') + ' Sertifikat';
+                  },
+                  mouseout: function(e) {
+                    geoLayer.resetStyle(e.target);
+                    document.getElementById('mapHoverStat').textContent = 'Arahkan kursor ke wilayah';
+                  }
+                });
+              }
+            }).addTo(map);
+          }
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function renderSideRanking(items, isProvinceLevel) {
+      const sorted = items.slice().sort(function(a, b) { return b.count - a.count; });
+      const total = sorted.reduce(function(acc, it) { return acc + it.count; }, 0);
+      document.getElementById('sideTotalBadge').textContent = total.toLocaleString('id-ID');
+
+      const searchTerm = document.getElementById('sideSearchInput').value.trim().toLowerCase();
+      const filtered = searchTerm
+        ? sorted.filter(function(it) { return it.name.toLowerCase().indexOf(searchTerm) !== -1; })
+        : sorted;
+
+      const listEl = document.getElementById('rankList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<div style="padding:16px;text-align:center;color:var(--text-muted);font-size:12px;">Tidak ada data wilayah.</div>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(function(item) {
+        return '<div class="rank-item" data-name="' + escapeHtml(item.name) + '">' +
+          '<span class="rank-name">' + escapeHtml(item.name) + '</span>' +
+          '<span class="rank-count">' + item.count.toLocaleString('id-ID') + '</span>' +
+        '</div>';
+      }).join('');
+
+      if (isProvinceLevel) {
+        listEl.querySelectorAll('.rank-item').forEach(function(el) {
+          el.addEventListener('click', function() {
+            const pName = el.getAttribute('data-name');
+            let matchedBounds = null;
+            if (geoLayer) {
+              geoLayer.eachLayer(function(l) {
+                const rawName = extractPropName(l.feature && l.feature.properties, ['Propinsi', 'PROVINSI', 'NAME_1', 'provinsi', 'name']);
+                if (normRegionName(rawName) === normRegionName(pName)) {
+                  matchedBounds = l.getBounds();
+                }
+              });
+            }
+            drillDownToProvince(pName, matchedBounds);
+          });
+        });
+      }
+    }
+
+    document.getElementById('sideSearchInput').addEventListener('input', function() {
+      if (state.selectedProvince) {
+        const allKabMap = state.mapData.kabKotaByProvinsi || {};
+        let kabCountsObj = {};
+        Object.keys(allKabMap).forEach(function(k) {
+          if (normRegionName(k) === normRegionName(state.selectedProvince)) kabCountsObj = allKabMap[k];
+        });
+        const list = Object.keys(kabCountsObj).map(function(k) { return { name: k, count: Number(kabCountsObj[k]) || 0 }; });
+        renderSideRanking(list, false);
+      } else {
+        const list = (state.mapData.provinces || []).map(function(p) { return { name: p.provinsi, count: Number(p.jumlahSertifikat) || 0 }; });
+        renderSideRanking(list, true);
+      }
+    });
+
+    document.getElementById('btnResetMap').addEventListener('click', function() {
+      document.getElementById('filterProvinsi').value = '';
+      document.getElementById('sideSearchInput').value = '';
+      state.page = 1;
+      renderProvinceMap();
+      refreshDashboardAndTable();
+    });
+
+    // =========================================================================
+    // DASHBOARD KPIs & CHARTS
+    // =========================================================================
+    function renderDashboard(dashboard) {
+      const kpis = dashboard.kpis || {};
+      const charts = dashboard.charts || {};
+
+      document.getElementById('kpiTotal').textContent = (kpis.totalRecords || 0).toLocaleString('id-ID');
+      document.getElementById('kpiActive').textContent = (kpis.activeCertificates || 0).toLocaleString('id-ID');
+      document.getElementById('kpiExpiring').textContent = (kpis.expiringWithin90Days || 0).toLocaleString('id-ID');
+      document.getElementById('kpiExpired').textContent = (kpis.expiredCertificates || 0).toLocaleString('id-ID');
+      document.getElementById('kpiPnbp').textContent = 'Rp ' + (kpis.totalNominalPNBP || 0).toLocaleString('id-ID');
+
+      renderBarOrDoughnutChart('chartKategori', 'doughnut', charts.byKategori || {}, ['#0f766e', '#14b8a6', '#0284c7', '#f59e0b', '#6366f1', '#ec4899']);
+      renderBarOrDoughnutChart('chartJenis', 'bar', charts.byJenisPermohonan || {}, ['#0f766e', '#0d9488', '#14b8a6', '#2dd4bf']);
+      renderBarOrDoughnutChart('chartTahun', 'line', charts.byYearTerbit || {}, ['#0f766e']);
+    }
+
+    function renderBarOrDoughnutChart(canvasId, type, dataMap, colors) {
+      const ctx = document.getElementById(canvasId).getContext('2d');
+      if (state.charts[canvasId]) {
+        state.charts[canvasId].destroy();
+      }
+      const labels = Object.keys(dataMap);
+      const values = labels.map(function(k) { return dataMap[k]; });
+
+      state.charts[canvasId] = new Chart(ctx, {
+        type: type,
+        data: {
+          labels: labels,
+          datasets: [{
+            label: 'Jumlah Sertifikat',
+            data: values,
+            backgroundColor: type === 'line' ? 'rgba(15, 118, 110, 0.14)' : colors,
+            borderColor: type === 'line' ? '#0f766e' : '#ffffff',
+            borderWidth: type === 'line' ? 2 : 1.5,
+            fill: type === 'line',
+            tension: 0.3
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: type === 'doughnut',
+              position: 'bottom',
+              labels: { boxWidth: 11, font: { size: 11 } }
+            }
+          },
+          scales: type === 'doughnut' ? {} : {
+            y: { beginAtZero: true, ticks: { precision: 0, font: { size: 11 } } },
+            x: { ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // FILTERS, TABLE & XLSX EXPORT
+    // =========================================================================
+    function populateFilterDropdowns(filters) {
+      fillSelect('filterProvinsi', 'Semua Provinsi', filters.provinsi || []);
+      fillSelect('filterKategori', 'Semua Kategori', filters.kategori || []);
+      fillSelect('filterPermodalan', 'Semua Permodalan', filters.statusPermodalan || []);
+    }
+
+    function fillSelect(id, placeholder, options) {
+      const sel = document.getElementById(id);
+      const currentVal = sel.value;
+      sel.innerHTML = '<option value="">' + placeholder + '</option>' +
+        options.map(function(opt) {
+          return '<option value="' + escapeHtml(opt) + '">' + escapeHtml(opt) + '</option>';
+        }).join('');
+      if (options.indexOf(currentVal) !== -1) sel.value = currentVal;
+    }
+
+    function renderTable(rows, meta) {
+      state.currentRows = rows;
+      state.totalPages = meta.totalPages || 1;
+      state.page = meta.page || 1;
+
+      document.getElementById('tableCountLabel').textContent = 'Total: ' + (meta.total || 0).toLocaleString('id-ID') + ' data';
+      document.getElementById('pageInfo').textContent = 'Halaman ' + state.page + ' dari ' + state.totalPages;
+      document.getElementById('btnPrevPage').disabled = state.page <= 1;
+      document.getElementById('btnNextPage').disabled = state.page >= state.totalPages;
+
+      const tbody = document.getElementById('recordsTbody');
+      if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-muted);">Tidak ada data yang cocok dengan filter.</td></tr>';
+        return;
+      }
+
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const in90 = new Date(today.getTime());
+      in90.setDate(today.getDate() + 90);
+
+      tbody.innerHTML = rows.map(function(r, idx) {
+        const rowNum = ((state.page - 1) * state.limit) + idx + 1;
+        const expStr = String(r['Tgl Exp'] || '');
+        let statusBadge = '<span class="badge badge-active">Aktif</span>';
+        if (expStr) {
+          const expD = new Date(expStr);
+          if (!isNaN(expD.getTime())) {
+            if (expD < today) statusBadge = '<span class="badge badge-exp">Kedaluwarsa</span>';
+            else if (expD <= in90) statusBadge = '<span class="badge badge-warn">&le; 90 Hari</span>';
+          }
+        }
+
+        return '<tr>' +
+          '<td>' + rowNum + '</td>' +
+          '<td><strong>' + escapeHtml(r['Nomor Permohonan'] || '-') + '</strong></td>' +
+          '<td>' + escapeHtml(r['Nama Perusahaan'] || '-') + '</td>' +
+          '<td>' + escapeHtml(r['Provinsi'] || '-') + '</td>' +
+          '<td>' + escapeHtml(r['Kab./Kota'] || '-') + '</td>' +
+          '<td>' + escapeHtml(r['Kategori'] || '-') + '</td>' +
+          '<td>' + escapeHtml(r['Status Permodalan'] || '-') + '</td>' +
+          '<td>' + escapeHtml(r['Tgl Terbit'] || '-') + '</td>' +
+          '<td>' + escapeHtml(expStr || '-') + '</td>' +
+          '<td>' + statusBadge + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // Event Listeners
+    let searchTimer = null;
+    document.getElementById('filterSearch').addEventListener('input', function() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(function() {
+        state.page = 1;
+        refreshDashboardAndTable();
+      }, 350);
+    });
+
+    ['filterProvinsi', 'filterKategori', 'filterPermodalan', 'filterExpStatus'].forEach(function(id) {
+      document.getElementById(id).addEventListener('change', function() {
+        state.page = 1;
+        refreshDashboardAndTable();
+      });
+    });
+
+    document.getElementById('btnClearFilters').addEventListener('click', function() {
+      document.getElementById('filterSearch').value = '';
+      document.getElementById('filterProvinsi').value = '';
+      document.getElementById('filterKategori').value = '';
+      document.getElementById('filterPermodalan').value = '';
+      document.getElementById('filterExpStatus').value = '';
+      state.page = 1;
+      refreshDashboardAndTable();
+    });
+
+    document.getElementById('btnPrevPage').addEventListener('click', function() {
+      if (state.page > 1) {
+        state.page--;
+        refreshDashboardAndTable();
+      }
+    });
+
+    document.getElementById('btnNextPage').addEventListener('click', function() {
+      if (state.page < state.totalPages) {
+        state.page++;
+        refreshDashboardAndTable();
+      }
+    });
+
+    document.getElementById('btnReload').addEventListener('click', loadAllData);
+    document.getElementById('btnCloseAlert').addEventListener('click', hideAlert);
+
+    document.getElementById('btnEndpoint').addEventListener('click', function() {
+      const entered = prompt('Masukkan URL Web App Google Apps Script (/exec):', state.gasUrl);
+      if (entered && entered.trim()) {
+        state.gasUrl = entered.trim();
+        localStorage.setItem('idak_gas_url', state.gasUrl);
+        loadAllData();
+      }
+    });
+
+    document.getElementById('btnExportXlsx').addEventListener('click', async function() {
+      setLoading(true);
+      try {
+        const filters = getActiveFilterParams();
+        const res = await fetchGas(Object.assign({ action: 'list', page: 1, limit: 1000 }, filters));
+        const exportRows = (res.data || []).map(function(row) {
+          const copy = Object.assign({}, row);
+          delete copy._rowIndex;
+          return copy;
+        });
+        const ws = XLSX.utils.json_to_sheet(exportRows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'IDAK_Data');
+        XLSX.writeFile(wb, 'IDAK_Monitor_Export.xlsx');
+      } catch (err) {
+        showAlert('Gagal ekspor XLSX: ' + err.message);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    // Boot
+    loadAllData();
+  </script>
 </body>
 </html>
