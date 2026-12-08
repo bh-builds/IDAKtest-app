@@ -228,8 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
 async function initLoad() {
   setLoading(true);
   try {
-    await loadFilterOptions();
-    await refreshActiveView();
+    await Promise.all([loadFilterOptions(), refreshActiveView()]);
   } catch (err) {
     showToast(`Error: ${err.message}`);
   } finally {
@@ -427,8 +426,8 @@ function switchTab(tabName) {
   document.getElementById('view-map').classList.toggle('hidden', tabName !== 'map');
   document.getElementById('view-data').classList.toggle('hidden', tabName !== 'data');
 
-  // Hide global record filters on Peta Sebaran tab (which reads directly from mapsource & Rekapitulasi Bulanan)
-  document.getElementById('globalFilterSection').classList.toggle('hidden', tabName === 'map');
+  // Show global record filters exclusively on the Edit tab
+  document.getElementById('globalFilterSection').classList.toggle('hidden', tabName !== 'data');
 
   if (tabName === 'map') {
     loadMapView();
@@ -510,10 +509,7 @@ function populateSelect(selectId, items) {
 async function loadDashboardData(silent = false) {
   if (!silent) setLoading(true);
   try {
-    const dashParams = getFilterParams();
-    dashParams.set('action', 'dashboard');
-
-    const dashRes = await fetch(`${API_URL}?${dashParams.toString()}`);
+    const dashRes = await fetch(`${API_URL}?action=dashboard`);
     const dashJson = await dashRes.json();
     if (dashJson.error) throw new Error(dashJson.error);
 
@@ -662,11 +658,18 @@ function renderCharts(dash) {
 // ============================================================================
 function normalizeProvinceName(raw) {
   if (!raw) return '';
-  let s = String(raw).toUpperCase().trim()
+  let s = String(raw)
+    .replace(/\u00A0/g, ' ')
+    .toUpperCase()
+    .trim()
     .replace(/\./g, '')
+    .replace(/^PROVINSI\s+/, '')
+    .replace(/^PROV\s+/, '')
     .replace(/\s+/g, ' ');
 
   const aliases = {
+    'PROBANTEN': 'BANTEN',
+    'BANTEN': 'BANTEN',
     'DKI JAKARTA': 'DKI JAKARTA',
     'DAERAH KHUSUS IBUKOTA JAKARTA': 'DKI JAKARTA',
     'JAKARTA RAYA': 'DKI JAKARTA',
@@ -679,14 +682,18 @@ function normalizeProvinceName(raw) {
     'KEPULAUAN RIAU': 'KEPULAUAN RIAU',
     'KEP RIAU': 'KEPULAUAN RIAU',
     'NUSA TENGGARA BARAT': 'NUSA TENGGARA BARAT',
+    'NUSATENGGARA BARAT': 'NUSA TENGGARA BARAT',
     'NTB': 'NUSA TENGGARA BARAT',
     'NUSA TENGGARA TIMUR': 'NUSA TENGGARA TIMUR',
+    'NUSATENGGARA TIMUR': 'NUSA TENGGARA TIMUR',
     'NTT': 'NUSA TENGGARA TIMUR',
     'NANGGROE ACEH DARUSSALAM': 'ACEH',
     'DI ACEH': 'ACEH',
     'ACEH': 'ACEH',
     'IRIAN JAYA BARAT': 'PAPUA BARAT',
     'PAPUA BARAT': 'PAPUA BARAT',
+    'IRIAN JAYA TENGAH': 'PAPUA',
+    'IRIAN JAYA TIMUR': 'PAPUA',
     'PAPUA': 'PAPUA'
   };
   return aliases[s] || s;
@@ -706,9 +713,14 @@ async function loadMapView(silent = false) {
   if (!silent) setLoading(true);
   try {
     if (!state.mapData) {
-      const res = await fetch(`${API_URL}?action=map`);
-      const json = await res.json();
+      const mapPromise = fetch(`${API_URL}?action=map`).then(r => r.json());
+      const geoPromise = state.geoJsonCache
+        ? Promise.resolve(state.geoJsonCache)
+        : fetch(INDONESIA_GEOJSON_URL).then(r => r.json());
+
+      const [json, geoJson] = await Promise.all([mapPromise, geoPromise]);
       if (json.error) throw new Error(json.error);
+      state.geoJsonCache = geoJson;
 
       const provinceMap = {};
       const provinceList = (json.provinces || []).map(item => {
@@ -797,17 +809,17 @@ async function initOrUpdateLeafletMap() {
 
       return {
         fillColor: getChoroplethColor(count),
-        weight: isSelected ? 2.5 : 1,
+        weight: isSelected ? 2.8 : 1,
         opacity: 1,
         color: isSelected ? PALETTE.amber : '#475569',
-        fillOpacity: 0.88
+        fillOpacity: isSelected ? 0.94 : 0.88
       };
     },
     onEachFeature: (feature, layer) => {
       const rawName = feature.properties?.Propinsi || feature.properties?.PROVINSI || feature.properties?.name || 'Unknown';
       const key = normalizeProvinceName(rawName);
       const entry = pMap[key];
-      const displayName = entry?.label || rawName;
+      const displayName = entry?.label || key || rawName;
       const count = entry?.count || 0;
 
       layer.bindTooltip(
@@ -819,7 +831,7 @@ async function initOrUpdateLeafletMap() {
         mouseover: (e) => {
           const target = e.target;
           target.setStyle({
-            weight: 2.5,
+            weight: 2.8,
             color: PALETTE.amber,
             fillOpacity: 0.96
           });
@@ -828,9 +840,19 @@ async function initOrUpdateLeafletMap() {
         mouseout: (e) => {
           if (state.geoJsonLayer) {
             state.geoJsonLayer.resetStyle(e.target);
+            // Keep selected province border on top of neighbor borders
+            state.geoJsonLayer.eachLayer(l => {
+              const lName = l.feature?.properties?.Propinsi || l.feature?.properties?.PROVINSI || l.feature?.properties?.name || '';
+              if (state.selectedProvinceKey && normalizeProvinceName(lName) === state.selectedProvinceKey) {
+                l.bringToFront();
+              }
+            });
           }
         },
         click: (e) => {
+          if (e.originalEvent?.target?.blur) {
+            e.originalEvent.target.blur();
+          }
           selectProvinceForDrilldown(key, displayName);
           if (state.leafletMap) {
             state.leafletMap.fitBounds(e.target.getBounds(), { padding: [24, 24], maxZoom: 7 });
@@ -847,7 +869,13 @@ function selectProvinceForDrilldown(provKey, provLabel) {
   document.getElementById('kabSearchInput').value = '';
   updateMapSelectionUI();
   if (state.geoJsonLayer) {
-    state.geoJsonLayer.eachLayer(layer => state.geoJsonLayer.resetStyle(layer));
+    state.geoJsonLayer.eachLayer(layer => {
+      state.geoJsonLayer.resetStyle(layer);
+      const rawName = layer.feature?.properties?.Propinsi || layer.feature?.properties?.PROVINSI || layer.feature?.properties?.name || '';
+      if (normalizeProvinceName(rawName) === provKey) {
+        layer.bringToFront();
+      }
+    });
   }
   renderDrilldownPanel();
 }
@@ -946,6 +974,7 @@ window.selectProvinceFromList = function(key, label) {
     state.geoJsonLayer.eachLayer(layer => {
       const rawName = layer.feature?.properties?.Propinsi || layer.feature?.properties?.PROVINSI || layer.feature?.properties?.name || '';
       if (normalizeProvinceName(rawName) === key) {
+        layer.bringToFront();
         state.leafletMap.fitBounds(layer.getBounds(), { padding: [24, 24], maxZoom: 7 });
       }
     });

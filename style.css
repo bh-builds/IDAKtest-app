@@ -669,6 +669,14 @@ textarea:focus {
   z-index: 1;
 }
 
+/* Remove browser rectangular focus box when clicking SVG map polygons */
+.leaflet-container .leaflet-interactive:focus,
+.leaflet-container path:focus,
+#indonesiaMap *:focus {
+  outline: none !important;
+}
+
+
 .map-legend-box {
   position: absolute;
   bottom: 14px;
