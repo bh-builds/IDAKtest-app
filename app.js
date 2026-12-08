@@ -1,4 +1,20 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclPKIAP2G1oDe9ipV-d7DF_z4umE7Z113r4XZXI2C7xSkSJ/exec';
+const INDONESIA_GEOJSON_URL = 'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
+
+// ============================================================================
+// SWATCH IMAGE GLOBAL COLOR PALETTE
+// ============================================================================
+const PALETTE = {
+  teal: '#007376',
+  mint: '#16AF97',
+  emerald: '#43B178',
+  cyan: '#06B3BC',
+  amber: '#E4872D',
+  olive: '#C3B82B',
+  lime: '#D2DB2F',
+  cream: '#F4F7C2',
+  dark: '#111612'
+};
 
 // ============================================================================
 // BILINGUAL DICTIONARY (ID / EN)
@@ -8,7 +24,8 @@ const I18N = {
     appTitle: 'IDAK Monitor',
     appSubtitle: 'Sistem Pemantauan Izin Distribusi Alat Kesehatan',
     tabDashboard: 'Dashboard',
-    tabData: 'Data & CRUD',
+    tabMap: 'Peta Sebaran',
+    tabEdit: 'Edit',
     btnReload: 'Muat Ulang Data',
     btnExport: 'Download XLSX',
     btnAdd: 'Tambah Data',
@@ -34,6 +51,23 @@ const I18N = {
     chartKategori: 'Distribusi Kategori Alat Kesehatan',
     chartPermohonan: 'Berdasarkan Jenis Permohonan & Permodalan',
     chartTahun: 'Tren Penerbitan per Tahun',
+    mapKpiProv: 'Provinsi Terdata (mappivot)',
+    mapKpiProvSub: 'Sebaran tingkat provinsi',
+    mapKpiCert: 'Total Jumlah Sertifikat',
+    mapKpiCertSub: 'Akumulasi sheet mappivot',
+    mapKpiSelected: 'Provinsi Dipilih',
+    mapSelectHint: 'Klik Provinsi pada Peta',
+    mapSelectSubHint: 'Untuk melihat rincian Kab./Kota',
+    mapCardTitle: 'Peta Sebaran Sertifikat IDAK per Provinsi',
+    mapCardSub: 'Sumber: sheet mappivot (Provinsi & JumlahSertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
+    btnResetZoom: 'Reset Peta',
+    legendTitle: 'Jumlah Sertifikat',
+    drilldownDefaultTitle: 'Ringkasan Provinsi (mappivot)',
+    drilldownDefaultSub: 'Klik provinsi di peta atau daftar untuk rincian Kab./Kota (Rekapitulasi Bulanan)',
+    drilldownKabSub: 'Sumber: Rekapitulasi Bulanan (1 baris = 1 sertifikat)',
+    kabSearchPlaceholder: 'Filter Kab./Kota atau Provinsi...',
+    thProvOrKab: 'Provinsi / Kab./Kota',
+    thJumlahSertifikat: 'Jumlah',
     rowsPerPage: 'Baris per halaman:',
     thPerusahaan: 'Nama Perusahaan',
     thNoPermohonan: 'No. Permohonan',
@@ -64,6 +98,7 @@ const I18N = {
     btnSave: 'Simpan Data',
     showingMeta: (start, end, total) => `Menampilkan ${start}–${end} dari ${total.toLocaleString('id-ID')} data`,
     noData: 'Tidak ada data yang cocok dengan filter.',
+    noKabData: 'Tidak ada rincian Kab./Kota untuk provinsi ini.',
     confirmDelete: (id, name) => `Hapus permanen data "${name}" (${id})?`,
     toastSaved: 'Data berhasil disimpan.',
     toastUpdated: 'Data berhasil diperbarui.',
@@ -74,7 +109,8 @@ const I18N = {
     appTitle: 'IDAK Monitor',
     appSubtitle: 'Medical Device Distribution License Monitoring System',
     tabDashboard: 'Dashboard',
-    tabData: 'Data & CRUD',
+    tabMap: 'Distribution Map',
+    tabEdit: 'Edit',
     btnReload: 'Reload Data',
     btnExport: 'Download XLSX',
     btnAdd: 'Add Record',
@@ -100,6 +136,23 @@ const I18N = {
     chartKategori: 'Medical Device Category Distribution',
     chartPermohonan: 'By Application Type & Capital Status',
     chartTahun: 'Annual Issuance Trend',
+    mapKpiProv: 'Mapped Provinces (mappivot)',
+    mapKpiProvSub: 'Province-level coverage',
+    mapKpiCert: 'Total Certificates',
+    mapKpiCertSub: 'Summed from mappivot sheet',
+    mapKpiSelected: 'Selected Province',
+    mapSelectHint: 'Click a Province on Map',
+    mapSelectSubHint: 'To view Regency/City breakdown',
+    mapCardTitle: 'IDAK Certificate Distribution Map by Province',
+    mapCardSub: 'Source: mappivot sheet (Provinsi & JumlahSertifikat). Click any province for Kab./Kota details.',
+    btnResetZoom: 'Reset Map',
+    legendTitle: 'Certificate Count',
+    drilldownDefaultTitle: 'Province Summary (mappivot)',
+    drilldownDefaultSub: 'Click a province on the map or list for Kab./Kota details (Rekapitulasi Bulanan)',
+    drilldownKabSub: 'Source: Rekapitulasi Bulanan (1 row = 1 certificate)',
+    kabSearchPlaceholder: 'Filter Regency/City or Province...',
+    thProvOrKab: 'Province / Regency-City',
+    thJumlahSertifikat: 'Count',
     rowsPerPage: 'Rows per page:',
     thPerusahaan: 'Company Name',
     thNoPermohonan: 'Application No.',
@@ -130,6 +183,7 @@ const I18N = {
     btnSave: 'Save Record',
     showingMeta: (start, end, total) => `Showing ${start}–${end} of ${total.toLocaleString('en-US')} records`,
     noData: 'No records match the active filters.',
+    noKabData: 'No Regency/City records found for this province.',
     confirmDelete: (id, name) => `Permanently delete "${name}" (${id})?`,
     toastSaved: 'Record created successfully.',
     toastUpdated: 'Record updated successfully.',
@@ -150,6 +204,12 @@ const state = {
   totalPages: 1,
   currentRows: [],
   dashboardData: null,
+  mapData: null,
+  selectedProvinceKey: null,
+  selectedProvinceLabel: null,
+  leafletMap: null,
+  geoJsonLayer: null,
+  geoJsonCache: null,
   crudMode: 'create',
   editingId: null,
   charts: {}
@@ -186,27 +246,30 @@ function bindEvents() {
     renderLangFlag();
     applyLanguage();
     if (state.dashboardData) renderCharts(state.dashboardData);
+    if (state.mapData) renderDrilldownPanel();
     renderTable();
   };
+
   document.getElementById('langToggle').addEventListener('click', toggleLangHandler);
+
+  const mobileBtn = document.getElementById('mobileMenuBtn');
+  const mobilePopup = document.getElementById('mobileMenuPopup');
+
   const mobLangBtn = document.getElementById('mobLang');
   if (mobLangBtn) {
     mobLangBtn.addEventListener('click', () => {
-      document.getElementById('mobileMenuPopup').classList.add('hidden');
+      mobilePopup.classList.add('hidden');
       toggleLangHandler();
     });
   }
 
-
   document.querySelectorAll('[data-tab]').forEach(btn => {
     btn.addEventListener('click', () => {
       switchTab(btn.dataset.tab);
-      document.getElementById('mobileMenuPopup').classList.add('hidden');
+      mobilePopup.classList.add('hidden');
     });
   });
 
-  const mobileBtn = document.getElementById('mobileMenuBtn');
-  const mobilePopup = document.getElementById('mobileMenuPopup');
   mobileBtn.addEventListener('click', (e) => {
     e.stopPropagation();
     mobilePopup.classList.toggle('hidden');
@@ -260,6 +323,24 @@ function bindEvents() {
     document.getElementById('filterExp').value = '';
     state.page = 1;
     refreshActiveView();
+  });
+
+  document.getElementById('btnResetMapZoom').addEventListener('click', () => {
+    state.selectedProvinceKey = null;
+    state.selectedProvinceLabel = null;
+    document.getElementById('kabSearchInput').value = '';
+    updateMapSelectionUI();
+    if (state.geoJsonLayer) {
+      state.geoJsonLayer.eachLayer(layer => state.geoJsonLayer.resetStyle(layer));
+    }
+    if (state.leafletMap) {
+      state.leafletMap.setView([-2.4, 118.0], 5);
+    }
+    renderDrilldownPanel();
+  });
+
+  document.getElementById('kabSearchInput').addEventListener('input', () => {
+    renderDrilldownPanel();
   });
 
   document.getElementById('pageSizeSelect').addEventListener('change', (e) => {
@@ -325,6 +406,7 @@ function applyLanguage() {
     const key = el.dataset.i18nPlaceholder;
     if (dict[key]) el.placeholder = dict[key];
   });
+  updateMapSelectionUI();
 }
 
 // ============================================================================
@@ -342,9 +424,17 @@ function switchTab(tabName) {
   });
 
   document.getElementById('view-dashboard').classList.toggle('hidden', tabName !== 'dashboard');
+  document.getElementById('view-map').classList.toggle('hidden', tabName !== 'map');
   document.getElementById('view-data').classList.toggle('hidden', tabName !== 'data');
 
-  refreshActiveView();
+  // Hide global record filters on Peta Sebaran tab (which reads directly from mappivot & Rekapitulasi Bulanan)
+  document.getElementById('globalFilterSection').classList.toggle('hidden', tabName === 'map');
+
+  if (tabName === 'map') {
+    loadMapView();
+  } else {
+    refreshActiveView();
+  }
 }
 
 function getFilterParams() {
@@ -369,6 +459,8 @@ function getFilterParams() {
 async function refreshActiveView() {
   if (state.activeTab === 'dashboard') {
     await loadDashboardData(false);
+  } else if (state.activeTab === 'map') {
+    await loadMapView(false);
   } else {
     await loadTableData(false);
   }
@@ -377,7 +469,11 @@ async function refreshActiveView() {
 async function refreshAll() {
   setLoading(true);
   try {
+    state.mapData = null;
     await Promise.all([loadFilterOptions(), loadDashboardData(true), loadTableData(true)]);
+    if (state.activeTab === 'map') {
+      await loadMapView(true);
+    }
   } finally {
     setLoading(false);
   }
@@ -454,7 +550,7 @@ async function loadTableData(silent = false) {
 }
 
 // ============================================================================
-// DASHBOARD & CHARTS RENDERING
+// DASHBOARD & CHARTS RENDERING (USING SWATCH PALETTE)
 // ============================================================================
 function renderDashboard(dash) {
   const kpis = dash.kpis || {};
@@ -479,7 +575,7 @@ function renderCharts(dash) {
       datasets: [{
         label: 'IDAK',
         data: topProv.map(p => p.count),
-        backgroundColor: '#007376',
+        backgroundColor: PALETTE.teal,
         borderRadius: 6
       }]
     },
@@ -498,7 +594,14 @@ function renderCharts(dash) {
       labels: Object.keys(katObj),
       datasets: [{
         data: Object.values(katObj),
-        backgroundColor: ['#007376', '#16AF97', '#0284c7', '#E4872D', '#6366f1']
+        backgroundColor: [
+          PALETTE.teal,
+          PALETTE.mint,
+          PALETTE.emerald,
+          PALETTE.cyan,
+          PALETTE.amber,
+          PALETTE.olive
+        ]
       }]
     },
     options: {
@@ -519,7 +622,7 @@ function renderCharts(dash) {
       datasets: [{
         label: 'Jumlah',
         data: combinedValues,
-        backgroundColor: combinedLabels.map((_, idx) => idx < Object.keys(jpObj).length ? '#007376' : '#16AF97'),
+        backgroundColor: combinedLabels.map((_, idx) => idx < Object.keys(jpObj).length ? PALETTE.teal : PALETTE.mint),
         borderRadius: 6
       }]
     },
@@ -539,8 +642,9 @@ function renderCharts(dash) {
       datasets: [{
         label: 'Terbit',
         data: sortedYears.map(y => yrObj[y]),
-        borderColor: '#007376',
-        backgroundColor: 'rgba(0, 115, 118, 0.12)',
+        borderColor: PALETTE.teal,
+        backgroundColor: 'rgba(22, 175, 151, 0.16)',
+        pointBackgroundColor: PALETTE.cyan,
         fill: true,
         tension: 0.3
       }]
@@ -554,7 +658,303 @@ function renderCharts(dash) {
 }
 
 // ============================================================================
-// DATA TABLE & CRUD ACTIONS
+// PETA SEBARAN (PROVINCE CHOROPLETH FROM 'mappivot' + 'Rekapitulasi Bulanan')
+// ============================================================================
+function normalizeProvinceName(raw) {
+  if (!raw) return '';
+  let s = String(raw).toUpperCase().trim()
+    .replace(/\./g, '')
+    .replace(/\s+/g, ' ');
+
+  const aliases = {
+    'DKI JAKARTA': 'DKI JAKARTA',
+    'DAERAH KHUSUS IBUKOTA JAKARTA': 'DKI JAKARTA',
+    'JAKARTA RAYA': 'DKI JAKARTA',
+    'DI YOGYAKARTA': 'DI YOGYAKARTA',
+    'DAERAH ISTIMEWA YOGYAKARTA': 'DI YOGYAKARTA',
+    'YOGYAKARTA': 'DI YOGYAKARTA',
+    'KEPULAUAN BANGKA BELITUNG': 'KEPULAUAN BANGKA BELITUNG',
+    'KEP BANGKA BELITUNG': 'KEPULAUAN BANGKA BELITUNG',
+    'BANGKA BELITUNG': 'KEPULAUAN BANGKA BELITUNG',
+    'KEPULAUAN RIAU': 'KEPULAUAN RIAU',
+    'KEP RIAU': 'KEPULAUAN RIAU',
+    'NUSA TENGGARA BARAT': 'NUSA TENGGARA BARAT',
+    'NTB': 'NUSA TENGGARA BARAT',
+    'NUSA TENGGARA TIMUR': 'NUSA TENGGARA TIMUR',
+    'NTT': 'NUSA TENGGARA TIMUR',
+    'NANGGROE ACEH DARUSSALAM': 'ACEH',
+    'DI ACEH': 'ACEH',
+    'ACEH': 'ACEH',
+    'IRIAN JAYA BARAT': 'PAPUA BARAT',
+    'PAPUA BARAT': 'PAPUA BARAT',
+    'PAPUA': 'PAPUA'
+  };
+  return aliases[s] || s;
+}
+
+function getChoroplethColor(count) {
+  if (count >= 500) return PALETTE.teal;     // #007376
+  if (count >= 200) return PALETTE.mint;     // #16AF97
+  if (count >= 100) return PALETTE.emerald;  // #43B178
+  if (count >= 50) return PALETTE.cyan;      // #06B3BC
+  if (count >= 20) return PALETTE.olive;     // #C3B82B
+  if (count >= 1) return PALETTE.lime;       // #D2DB2F
+  return PALETTE.cream;                      // #F4F7C2
+}
+
+async function loadMapView(silent = false) {
+  if (!silent) setLoading(true);
+  try {
+    if (!state.mapData) {
+      const res = await fetch(`${API_URL}?action=map`);
+      const json = await res.json();
+      if (json.error) throw new Error(json.error);
+
+      const provinceMap = {};
+      const provinceList = (json.provinces || []).map(item => {
+        const label = String(item.provinsi || '').trim();
+        const key = normalizeProvinceName(label);
+        const count = Number(item.jumlahSertifikat) || 0;
+        if (key) {
+          provinceMap[key] = {
+            key,
+            label: provinceMap[key]?.label || label,
+            count: (provinceMap[key]?.count || 0) + count
+          };
+        }
+        return { key, label, count };
+      });
+
+      const normalizedKabKota = {};
+      const rawKab = json.kabKotaByProvinsi || {};
+      Object.keys(rawKab).forEach(rawProv => {
+        const k = normalizeProvinceName(rawProv);
+        if (!normalizedKabKota[k]) normalizedKabKota[k] = {};
+        Object.entries(rawKab[rawProv] || {}).forEach(([kabName, cnt]) => {
+          normalizedKabKota[k][kabName] = (normalizedKabKota[k][kabName] || 0) + (Number(cnt) || 0);
+        });
+      });
+
+      state.mapData = {
+        provinceMap,
+        provinceList: Object.values(provinceMap).sort((a, b) => b.count - a.count),
+        kabKotaByProvinsi: normalizedKabKota
+      };
+    }
+
+    const totalProvs = state.mapData.provinceList.filter(p => p.count > 0).length;
+    const totalCerts = state.mapData.provinceList.reduce((acc, p) => acc + p.count, 0);
+    document.getElementById('mapTotalProv').textContent = totalProvs.toLocaleString('id-ID');
+    document.getElementById('mapTotalCert').textContent = totalCerts.toLocaleString('id-ID');
+    updateMapSelectionUI();
+
+    await initOrUpdateLeafletMap();
+    renderDrilldownPanel();
+  } catch (err) {
+    showToast(`Map Error: ${err.message}`);
+  } finally {
+    if (!silent) setLoading(false);
+  }
+}
+
+async function initOrUpdateLeafletMap() {
+  if (!state.leafletMap) {
+    state.leafletMap = L.map('indonesiaMap', {
+      center: [-2.4, 118.0],
+      zoom: 5,
+      minZoom: 4,
+      maxZoom: 10,
+      zoomControl: true
+    });
+
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_nolabels/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO',
+      subdomains: 'abcd',
+      maxZoom: 18
+    }).addTo(state.leafletMap);
+  }
+
+  setTimeout(() => {
+    if (state.leafletMap) state.leafletMap.invalidateSize();
+  }, 80);
+
+  if (!state.geoJsonCache) {
+    const geoRes = await fetch(INDONESIA_GEOJSON_URL);
+    state.geoJsonCache = await geoRes.json();
+  }
+
+  if (state.geoJsonLayer) {
+    state.geoJsonLayer.remove();
+  }
+
+  const pMap = state.mapData?.provinceMap || {};
+
+  state.geoJsonLayer = L.geoJSON(state.geoJsonCache, {
+    style: (feature) => {
+      const rawName = feature.properties?.Propinsi || feature.properties?.PROVINSI || feature.properties?.name || '';
+      const key = normalizeProvinceName(rawName);
+      const count = pMap[key]?.count || 0;
+      const isSelected = state.selectedProvinceKey && state.selectedProvinceKey === key;
+
+      return {
+        fillColor: getChoroplethColor(count),
+        weight: isSelected ? 2.5 : 1,
+        opacity: 1,
+        color: isSelected ? PALETTE.amber : '#475569',
+        fillOpacity: 0.88
+      };
+    },
+    onEachFeature: (feature, layer) => {
+      const rawName = feature.properties?.Propinsi || feature.properties?.PROVINSI || feature.properties?.name || 'Unknown';
+      const key = normalizeProvinceName(rawName);
+      const entry = pMap[key];
+      const displayName = entry?.label || rawName;
+      const count = entry?.count || 0;
+
+      layer.bindTooltip(
+        `<strong>${escapeHtml(displayName)}</strong><br/>Jumlah Sertifikat: <strong>${count.toLocaleString('id-ID')}</strong>`,
+        { sticky: true, className: 'idak-map-tooltip' }
+      );
+
+      layer.on({
+        mouseover: (e) => {
+          const target = e.target;
+          target.setStyle({
+            weight: 2.5,
+            color: PALETTE.amber,
+            fillOpacity: 0.96
+          });
+          target.bringToFront();
+        },
+        mouseout: (e) => {
+          if (state.geoJsonLayer) {
+            state.geoJsonLayer.resetStyle(e.target);
+          }
+        },
+        click: (e) => {
+          selectProvinceForDrilldown(key, displayName);
+          if (state.leafletMap) {
+            state.leafletMap.fitBounds(e.target.getBounds(), { padding: [24, 24], maxZoom: 7 });
+          }
+        }
+      });
+    }
+  }).addTo(state.leafletMap);
+}
+
+function selectProvinceForDrilldown(provKey, provLabel) {
+  state.selectedProvinceKey = provKey;
+  state.selectedProvinceLabel = provLabel;
+  document.getElementById('kabSearchInput').value = '';
+  updateMapSelectionUI();
+  if (state.geoJsonLayer) {
+    state.geoJsonLayer.eachLayer(layer => state.geoJsonLayer.resetStyle(layer));
+  }
+  renderDrilldownPanel();
+}
+
+function updateMapSelectionUI() {
+  const dict = I18N[state.lang];
+  const nameEl = document.getElementById('mapSelectedProvName');
+  const subEl = document.getElementById('mapSelectedProvSub');
+  if (!nameEl || !subEl) return;
+
+  if (state.selectedProvinceKey && state.mapData) {
+    const provInfo = state.mapData.provinceMap[state.selectedProvinceKey];
+    const count = provInfo?.count || 0;
+    nameEl.textContent = state.selectedProvinceLabel || provInfo?.label || state.selectedProvinceKey;
+    subEl.textContent = `${count.toLocaleString('id-ID')} Sertifikat (mappivot)`;
+  } else {
+    nameEl.textContent = dict.mapSelectHint;
+    subEl.textContent = dict.mapSelectSubHint;
+  }
+}
+
+function renderDrilldownPanel() {
+  const dict = I18N[state.lang];
+  const tbody = document.getElementById('drilldownTableBody');
+  const titleEl = document.getElementById('drilldownTitle');
+  const subEl = document.getElementById('drilldownSubtitle');
+  const badgeEl = document.getElementById('drilldownBadge');
+  const colHeaderEl = document.getElementById('drilldownColName');
+  const searchVal = document.getElementById('kabSearchInput').value.trim().toLowerCase();
+
+  if (!state.mapData) {
+    tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.loadingText}</td></tr>`;
+    return;
+  }
+
+  // Case A: A province is clicked -> show Kab./Kota breakdown from 'Rekapitulasi Bulanan'
+  if (state.selectedProvinceKey) {
+    const kabObj = state.mapData.kabKotaByProvinsi[state.selectedProvinceKey] || {};
+    let rows = Object.entries(kabObj)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count);
+
+    if (searchVal) {
+      rows = rows.filter(r => r.name.toLowerCase().includes(searchVal));
+    }
+
+    const totalKabCert = rows.reduce((sum, r) => sum + r.count, 0);
+    titleEl.textContent = state.selectedProvinceLabel || state.selectedProvinceKey;
+    subEl.textContent = dict.drilldownKabSub;
+    colHeaderEl.textContent = dict.thKabKota;
+    badgeEl.textContent = `${rows.length} Kab/Kota • ${totalKabCert.toLocaleString('id-ID')}`;
+
+    if (!rows.length) {
+      tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noKabData}</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = rows.map((r, i) => `
+      <tr>
+        <td class="num-cell" style="text-align:left;">${i + 1}</td>
+        <td><strong>${escapeHtml(r.name)}</strong></td>
+        <td class="num-cell">${r.count.toLocaleString('id-ID')}</td>
+      </tr>
+    `).join('');
+    return;
+  }
+
+  // Case B: Default overview -> show all provinces from 'mappivot' (clickable to drill down)
+  let provRows = [...state.mapData.provinceList];
+  if (searchVal) {
+    provRows = provRows.filter(p => p.label.toLowerCase().includes(searchVal));
+  }
+
+  titleEl.textContent = dict.drilldownDefaultTitle;
+  subEl.textContent = dict.drilldownDefaultSub;
+  colHeaderEl.textContent = dict.thProvinsi;
+  badgeEl.textContent = `${provRows.length} Provinsi`;
+
+  if (!provRows.length) {
+    tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noData}</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = provRows.map((p, i) => `
+    <tr class="drilldown-row-clickable" onclick="selectProvinceFromList('${escapeHtml(p.key)}', '${escapeHtml(p.label)}')">
+      <td class="num-cell" style="text-align:left;">${i + 1}</td>
+      <td><strong>${escapeHtml(p.label)}</strong></td>
+      <td class="num-cell">${p.count.toLocaleString('id-ID')}</td>
+    </tr>
+  `).join('');
+}
+
+window.selectProvinceFromList = function(key, label) {
+  selectProvinceForDrilldown(key, label);
+  if (state.geoJsonLayer && state.leafletMap) {
+    state.geoJsonLayer.eachLayer(layer => {
+      const rawName = layer.feature?.properties?.Propinsi || layer.feature?.properties?.PROVINSI || layer.feature?.properties?.name || '';
+      if (normalizeProvinceName(rawName) === key) {
+        state.leafletMap.fitBounds(layer.getBounds(), { padding: [24, 24], maxZoom: 7 });
+      }
+    });
+  }
+};
+
+// ============================================================================
+// DATA TABLE & CRUD ACTIONS (EDIT TAB)
 // ============================================================================
 function getValidityBadge(tglExp) {
   const dict = I18N[state.lang];
