@@ -96,7 +96,7 @@ const I18N = {
     lblPermodalan: 'Status Permodalan',
     btnCancel: 'Batal',
     btnSave: 'Simpan Data',
-    showingMeta: (start, end, total) => `Menampilkan ${start}–${end} dari ${total.toLocaleString('id-ID')} data`,
+    showingMeta: (start, end, total) => `Menampilkan <span class="num">${start}–${end}</span> dari <span class="num">${total.toLocaleString('id-ID')}</span> data`,
     noData: 'Tidak ada data yang cocok dengan filter.',
     noKabData: 'Tidak ada rincian Kab./Kota untuk provinsi ini.',
     confirmDelete: (id, name) => `Hapus permanen data "${name}" (${id})?`,
@@ -181,7 +181,7 @@ const I18N = {
     lblPermodalan: 'Capital Status',
     btnCancel: 'Cancel',
     btnSave: 'Save Record',
-    showingMeta: (start, end, total) => `Showing ${start}–${end} of ${total.toLocaleString('en-US')} records`,
+    showingMeta: (start, end, total) => `Showing <span class="num">${start}–${end}</span> of <span class="num">${total.toLocaleString('en-US')}</span> records`,
     noData: 'No records match the active filters.',
     noKabData: 'No Regency/City records found for this province.',
     confirmDelete: (id, name) => `Permanently delete "${name}" (${id})?`,
@@ -554,7 +554,7 @@ function renderDashboard(dash) {
   document.getElementById('kpiActive').textContent = (kpis.activeCertificates || 0).toLocaleString('id-ID');
   document.getElementById('kpiExpiring').textContent = (kpis.expiringWithin90Days || 0).toLocaleString('id-ID');
   document.getElementById('kpiExpired').textContent = (kpis.expiredCertificates || 0).toLocaleString('id-ID');
-  document.getElementById('kpiNominal').textContent = `PNBP: Rp ${(kpis.totalNominalPNBP || 0).toLocaleString('id-ID')}`;
+  document.getElementById('kpiNominal').innerHTML = `PNBP: Rp <span class="num">${(kpis.totalNominalPNBP || 0).toLocaleString('id-ID')}</span>`;
 
   renderCharts(dash);
 }
@@ -562,6 +562,28 @@ function renderDashboard(dash) {
 function renderCharts(dash) {
   const charts = dash.charts || {};
   Object.values(state.charts).forEach(c => c.destroy());
+
+  const sansFont = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+  const monoFont = "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace";
+
+  if (typeof Chart !== 'undefined' && Chart.defaults) {
+    Chart.defaults.font.family = sansFont;
+    Chart.defaults.color = '#475569';
+  }
+
+  const baseTooltip = {
+    titleFont: { family: sansFont, size: 12, weight: '700' },
+    bodyFont: { family: monoFont, size: 12, weight: '600' },
+    callbacks: {
+      label: (ctx) => {
+        const label = ctx.dataset.label ? `${ctx.dataset.label}: ` : '';
+        const val = typeof ctx.parsed === 'object'
+          ? (ctx.parsed.x !== undefined && ctx.chart.options.indexAxis === 'y' ? ctx.parsed.x : ctx.parsed.y)
+          : ctx.parsed;
+        return `${label}${Number(val || 0).toLocaleString('id-ID')}`;
+      }
+    }
+  };
 
   const topProv = charts.topProvinsi || [];
   state.charts.prov = new Chart(document.getElementById('chartProvinsi'), {
@@ -579,7 +601,23 @@ function renderCharts(dash) {
       indexAxis: 'y',
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
+      scales: {
+        x: {
+          ticks: {
+            font: { family: monoFont, size: 11, weight: '600' },
+            callback: (v) => Number(v).toLocaleString('id-ID')
+          }
+        },
+        y: {
+          ticks: {
+            font: { family: sansFont, size: 11, weight: '600' }
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: baseTooltip
+      }
     }
   });
 
@@ -603,7 +641,15 @@ function renderCharts(dash) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { position: 'right' } }
+      plugins: {
+        legend: {
+          position: 'right',
+          labels: {
+            font: { family: sansFont, size: 11, weight: '600' }
+          }
+        },
+        tooltip: baseTooltip
+      }
     }
   });
 
@@ -625,7 +671,23 @@ function renderCharts(dash) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
+      scales: {
+        x: {
+          ticks: {
+            font: { family: sansFont, size: 11, weight: '600' }
+          }
+        },
+        y: {
+          ticks: {
+            font: { family: monoFont, size: 11, weight: '600' },
+            callback: (v) => Number(v).toLocaleString('id-ID')
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: baseTooltip
+      }
     }
   });
 
@@ -648,7 +710,26 @@ function renderCharts(dash) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      plugins: { legend: { display: false } }
+      scales: {
+        x: {
+          ticks: {
+            font: { family: monoFont, size: 11, weight: '600' }
+          }
+        },
+        y: {
+          ticks: {
+            font: { family: monoFont, size: 11, weight: '600' },
+            callback: (v) => Number(v).toLocaleString('id-ID')
+          }
+        }
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          ...baseTooltip,
+          titleFont: { family: monoFont, size: 12, weight: '700' }
+        }
+      }
     }
   });
 }
@@ -823,7 +904,7 @@ async function initOrUpdateLeafletMap() {
       const count = entry?.count || 0;
 
       layer.bindTooltip(
-        `<strong>${escapeHtml(displayName)}</strong><br/>Jumlah Sertifikat: <strong>${count.toLocaleString('id-ID')}</strong>`,
+        `<strong>${escapeHtml(displayName)}</strong><br/>Jumlah Sertifikat: <strong class="num">${count.toLocaleString('id-ID')}</strong>`,
         { sticky: true, className: 'idak-map-tooltip' }
       );
 
@@ -890,7 +971,7 @@ function updateMapSelectionUI() {
     const provInfo = state.mapData.provinceMap[state.selectedProvinceKey];
     const count = provInfo?.count || 0;
     nameEl.textContent = state.selectedProvinceLabel || provInfo?.label || state.selectedProvinceKey;
-    subEl.textContent = `${count.toLocaleString('id-ID')} Sertifikat (mapsource)`;
+    subEl.innerHTML = `<span class="num">${count.toLocaleString('id-ID')}</span> Sertifikat (mapsource)`;
   } else {
     nameEl.textContent = dict.mapSelectHint;
     subEl.textContent = dict.mapSelectSubHint;
@@ -926,7 +1007,7 @@ function renderDrilldownPanel() {
     titleEl.textContent = state.selectedProvinceLabel || state.selectedProvinceKey;
     subEl.textContent = dict.drilldownKabSub;
     colHeaderEl.textContent = dict.thKabKota;
-    badgeEl.textContent = `${rows.length} Kab/Kota • ${totalKabCert.toLocaleString('id-ID')}`;
+    badgeEl.innerHTML = `<span class="num">${rows.length}</span> Kab/Kota • <span class="num">${totalKabCert.toLocaleString('id-ID')}</span>`;
 
     if (!rows.length) {
       tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noKabData}</td></tr>`;
@@ -952,7 +1033,7 @@ function renderDrilldownPanel() {
   titleEl.textContent = dict.drilldownDefaultTitle;
   subEl.textContent = dict.drilldownDefaultSub;
   colHeaderEl.textContent = dict.thProvinsi;
-  badgeEl.textContent = `${provRows.length} Provinsi`;
+  badgeEl.innerHTML = `<span class="num">${provRows.length}</span> Provinsi`;
 
   if (!provRows.length) {
     tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${dict.noData}</td></tr>`;
@@ -1006,8 +1087,8 @@ function renderTable() {
 
   if (!state.currentRows.length) {
     tbody.innerHTML = `<tr><td colspan="13" class="empty-cell">${dict.noData}</td></tr>`;
-    document.getElementById('tableMetaText').textContent = dict.showingMeta(0, 0, 0);
-    document.getElementById('pageIndicator').textContent = '1 / 1';
+    document.getElementById('tableMetaText').innerHTML = dict.showingMeta(0, 0, 0);
+    document.getElementById('pageIndicator').innerHTML = '<span class="num">1</span> / <span class="num">1</span>';
     document.getElementById('btnPrevPage').disabled = true;
     document.getElementById('btnNextPage').disabled = true;
     return;
@@ -1020,14 +1101,14 @@ function renderTable() {
         <td class="sticky-col col-no">${escapeHtml(row['No'] ?? '')}</td>
         <td class="sticky-col col-name" title="${escapeHtml(row['Nama Perusahaan'])}">${escapeHtml(row['Nama Perusahaan'] || '-')}</td>
         <td>${escapeHtml(id)}</td>
-        <td>${escapeHtml(row['NIB'] || '-')}</td>
+        <td class="num-inline">${escapeHtml(row['NIB'] || '-')}</td>
         <td>${escapeHtml(row['Provinsi'] || '-')}</td>
         <td>${escapeHtml(row['Kab./Kota'] || '-')}</td>
         <td>${escapeHtml(row['Jenis Permohonan'] || '-')}</td>
         <td>${escapeHtml(row['Status Permodalan'] || '-')}</td>
         <td title="${escapeHtml(row['Kategori'])}">${escapeHtml(row['Kategori'] || '-')}</td>
-        <td>${escapeHtml(row['Tgl Terbit'] || '-')}</td>
-        <td>${escapeHtml(row['Tgl Exp'] || '-')}</td>
+        <td class="num-inline">${escapeHtml(row['Tgl Terbit'] || '-')}</td>
+        <td class="num-inline">${escapeHtml(row['Tgl Exp'] || '-')}</td>
         <td>${getValidityBadge(row['Tgl Exp'])}</td>
         <td>
           <div class="action-group">
@@ -1048,8 +1129,8 @@ function renderTable() {
 
   const start = (state.page - 1) * state.limit + 1;
   const end = Math.min(state.total, state.page * state.limit);
-  document.getElementById('tableMetaText').textContent = dict.showingMeta(start, end, state.total);
-  document.getElementById('pageIndicator').textContent = `${state.page} / ${state.totalPages}`;
+  document.getElementById('tableMetaText').innerHTML = dict.showingMeta(start, end, state.total);
+  document.getElementById('pageIndicator').innerHTML = `<span class="num">${state.page}</span> / <span class="num">${state.totalPages}</span>`;
   document.getElementById('btnPrevPage').disabled = state.page <= 1;
   document.getElementById('btnNextPage').disabled = state.page >= state.totalPages;
 }

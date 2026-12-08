@@ -747,6 +747,12 @@ textarea:focus {
   cursor: pointer;
 }
 
+.num,
+.num-inline {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
 .num-cell {
   text-align: right;
   font-family: var(--font-mono);
