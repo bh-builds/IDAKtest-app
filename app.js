@@ -356,13 +356,25 @@ function bindEvents() {
     }
   });
 
-  // Update Data Popup triggers (Desktop & Mobile)
+  // Update Data Popup triggers (Desktop & Mobile) — temporarily disabled when UPDATE_DATA_ENABLED is false
   const btnOpenUpdate = document.getElementById('btnOpenUpdatePopup');
   const mobOpenUpdate = document.getElementById('mobUpdateData');
-  if (btnOpenUpdate) btnOpenUpdate.addEventListener('click', openUpdateDataModal);
+  if (btnOpenUpdate) {
+    btnOpenUpdate.addEventListener('click', () => {
+      if (!UPDATE_DATA_ENABLED) {
+        showToast(I18N[state.lang].toastUpdateDisabled, 'amber');
+        return;
+      }
+      openUpdateDataModal();
+    });
+  }
   if (mobOpenUpdate) {
     mobOpenUpdate.addEventListener('click', () => {
       mobilePopup.classList.add('hidden');
+      if (!UPDATE_DATA_ENABLED) {
+        showToast(I18N[state.lang].toastUpdateDisabled, 'amber');
+        return;
+      }
       openUpdateDataModal();
     });
   }

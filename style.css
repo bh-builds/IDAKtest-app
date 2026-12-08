@@ -1230,6 +1230,17 @@ thead .sticky-col {
   border-color: #6ee7b7;
 }
 
+.popup-item.popup-item-disabled {
+  background: #ecfdf5;
+  color: #065f46;
+  cursor: not-allowed;
+}
+
+.popup-item.popup-item-disabled:hover {
+  background: #d1fae5;
+  color: #064e3b;
+}
+
 .icon-btn.is-disabled {
   background: #f1f5f9;
   color: #94a3b8;
