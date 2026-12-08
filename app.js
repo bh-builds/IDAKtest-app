@@ -1,4 +1,5 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclPKIAP2G1oDe9ipV-d7DF_z4umE7Z113r4XZXI2C7xSkSJ/exec';
+const UPLOAD_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyn0qSGMiZ6tqfRfWzKIAi7OGednDS2RAkzMINhM-VHIUW2jwDWHM8xIS1V8p6w8qy0dQ/exec';
 const INDONESIA_GEOJSON_URL = 'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
 
 // ============================================================================
@@ -26,21 +27,27 @@ const I18N = {
     tabDashboard: 'Dashboard',
     tabMap: 'Peta',
     tabEdit: 'Daftar',
+    btnUpdateData: 'Update Data',
     btnReload: 'Muat Ulang Data',
     btnExport: 'Download',
     btnAdd: 'Tambah Data',
-    searchPlaceholder: 'Cari perusahaan, no. permohonan, NIB, produk...',
+    updateModalTitle: 'Update Data IDAK (Upload Excel)',
+    updateModalSub: 'Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi upsert ke sheet data',
+    openInNewTab: 'Buka Form di Tab Baru →',
+    btnDoneRefresh: 'Selesai & Muat Ulang',
+    searchPlaceholder: 'Cari perusahaan, no. sertifikat, PJT, CDAKB, wilayah...',
     allProvinsi: 'Semua Provinsi',
-    allPermodalan: 'Semua Permodalan',
-    allJenis: 'Semua Jenis Permohonan',
-    allKategori: 'Semua Kategori Alkes',
+    allStatusPie: 'Semua Status PIE',
+    allCdakb: 'Semua Status CDAKB',
+    hasCdakb: 'Memiliki CDAKB',
+    noCdakb: 'Belum CDAKB',
     allExp: 'Semua Masa Berlaku',
     expActive: 'Aktif',
     expSoon: 'Akan Kadaluarsa (≤ 90 Hari)',
     expExpired: 'Kadaluarsa',
     btnReset: 'Reset',
     loadingText: 'Memuat data dari server...',
-    kpiTotal: 'Total Sertifikat / Permohonan',
+    kpiTotal: 'Total Sertifikat IDAK',
     kpiActive: 'Sertifikat Aktif',
     kpiActiveSub: 'Masa berlaku masih aktif',
     kpiExpiring: 'Akan Kadaluarsa (≤ 90 Hari)',
@@ -48,8 +55,8 @@ const I18N = {
     kpiExpired: 'Kadaluarsa',
     kpiExpiredSub: 'Melewati tanggal berakhir',
     chartProvinsi: 'Top 10 Provinsi Persebaran IDAK',
-    chartKategori: 'Distribusi Kategori Alat Kesehatan',
-    chartPermohonan: 'Berdasarkan Jenis Permohonan & Permodalan',
+    chartStatusPie: 'Distribusi Status Pemilik Izin Edar (PIE)',
+    chartCdakb: 'Kepemilikan Sertifikat CDAKB',
     chartTahun: 'Tren Penerbitan per Tahun',
     mapKpiProv: 'Provinsi Terdata (mapsource)',
     mapKpiProvSub: 'Sebaran tingkat provinsi',
@@ -59,24 +66,25 @@ const I18N = {
     mapSelectHint: 'Klik Provinsi pada Peta',
     mapSelectSubHint: 'Untuk melihat rincian Kab./Kota',
     mapCardTitle: 'Peta Sebaran Sertifikat IDAK per Provinsi',
-    mapCardSub: 'Sumber: sheet mapsource (Provinsi & JumlahSertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
+    mapCardSub: 'Sumber: sheet mapsource (Propinsi Perusahaan & COUNTA of Nomor Sertifikat). Klik wilayah provinsi untuk detail Kab./Kota.',
     btnResetZoom: 'Reset Peta',
     legendTitle: 'Jumlah Sertifikat',
     drilldownDefaultTitle: 'Ringkasan Provinsi (mapsource)',
-    drilldownDefaultSub: 'Klik provinsi di peta atau daftar untuk rincian Kab./Kota (Rekapitulasi Bulanan)',
-    drilldownKabSub: 'Sumber: Rekapitulasi Bulanan (1 baris = 1 sertifikat)',
+    drilldownDefaultSub: 'Klik provinsi di peta atau daftar untuk rincian Kab./Kota (mapsource)',
+    drilldownKabSub: 'Sumber: sheet mapsource (rincian Kab./Kota)',
     kabSearchPlaceholder: 'Filter Kab./Kota atau Provinsi...',
     thProvOrKab: 'Provinsi / Kab./Kota',
     thJumlahSertifikat: 'Jumlah',
     rowsPerPage: 'Baris per halaman:',
     thPerusahaan: 'Nama Perusahaan',
-    thNoPermohonan: 'No. Permohonan',
-    thNib: 'NIB',
-    thProvinsi: 'Provinsi',
-    thKabKota: 'Kab./Kota',
-    thJenis: 'Jenis Permohonan',
-    thPermodalan: 'Permodalan',
-    thKategori: 'Kategori',
+    thNoSertifikat: 'Nomor Sertifikat',
+    thProvinsi: 'Propinsi Perusahaan',
+    thKabKota: 'Kab./Kota Perusahaan',
+    thProvGudang: 'Propinsi Gudang',
+    thKabGudang: 'Kab./Kota Gudang',
+    thPjt: 'PJT',
+    thCdakb: 'CDAKB',
+    thStatusPie: 'Status PIE',
     thTglTerbit: 'Tgl Terbit',
     thTglExp: 'Tgl Exp',
     thStatus: 'Status',
@@ -86,14 +94,10 @@ const I18N = {
     btnClose: 'Tutup',
     modalCreateTitle: 'Tambah Data IDAK',
     modalEditTitle: 'Edit Data IDAK',
-    secCompany: '1. Identitas & Legalitas',
-    secLocation: '2. Kantor, Gudang & Bengkel',
-    secLicense: '3. Perizinan & Produk',
-    secAdmin: '4. Administrasi & PNBP',
-    lblNoPermohonan: 'Nomor Permohonan *',
+    secCompany: '1. Perusahaan & Izin',
+    secLocation: '2. Kantor & Gudang',
+    lblNoSertifikat: 'Nomor Sertifikat *',
     lblNamaPerusahaan: 'Nama Perusahaan *',
-    lblDirektur: 'Direktur',
-    lblPermodalan: 'Status Permodalan',
     btnCancel: 'Batal',
     btnSave: 'Simpan Data',
     showingMeta: (start, end, total) => `Menampilkan <span class="num">${start}–${end}</span> dari <span class="num">${total.toLocaleString('id-ID')}</span> data`,
@@ -112,21 +116,27 @@ const I18N = {
     tabDashboard: 'Dashboard',
     tabMap: 'Distribution Map',
     tabEdit: 'Daftar',
+    btnUpdateData: 'Update Data',
     btnReload: 'Reload Data',
     btnExport: 'Download',
     btnAdd: 'Add Record',
-    searchPlaceholder: 'Search company, application no., NIB, product...',
+    updateModalTitle: 'Update IDAK Data (Excel Upload)',
+    updateModalSub: 'Upload Regalkes Excel export (.xlsx / .xls) to upsert into the data sheet',
+    openInNewTab: 'Open Form in New Tab →',
+    btnDoneRefresh: 'Done & Reload',
+    searchPlaceholder: 'Search company, certificate no., PJT, CDAKB, region...',
     allProvinsi: 'All Provinces',
-    allPermodalan: 'All Capital Types',
-    allJenis: 'All Application Types',
-    allKategori: 'All Device Categories',
+    allStatusPie: 'All PIE Statuses',
+    allCdakb: 'All CDAKB Statuses',
+    hasCdakb: 'Has CDAKB',
+    noCdakb: 'No CDAKB',
     allExp: 'All Validity Statuses',
     expActive: 'Active',
     expSoon: 'Expiring Soon (≤ 90 Days)',
     expExpired: 'Expired',
     btnReset: 'Reset',
     loadingText: 'Fetching data from server...',
-    kpiTotal: 'Total Certificates / Applications',
+    kpiTotal: 'Total IDAK Certificates',
     kpiActive: 'Active Certificates',
     kpiActiveSub: 'Currently valid licenses',
     kpiExpiring: 'Expiring Soon (≤ 90 Days)',
@@ -134,8 +144,8 @@ const I18N = {
     kpiExpired: 'Expired',
     kpiExpiredSub: 'Past expiration date',
     chartProvinsi: 'Top 10 Provinces by IDAK Distribution',
-    chartKategori: 'Medical Device Category Distribution',
-    chartPermohonan: 'By Application Type & Capital Status',
+    chartStatusPie: 'Marketing Authorization Holder (PIE) Status',
+    chartCdakb: 'CDAKB Certificate Ownership',
     chartTahun: 'Annual Issuance Trend',
     mapKpiProv: 'Mapped Provinces (mapsource)',
     mapKpiProvSub: 'Province-level coverage',
@@ -145,24 +155,25 @@ const I18N = {
     mapSelectHint: 'Click a Province on Map',
     mapSelectSubHint: 'To view Regency/City breakdown',
     mapCardTitle: 'IDAK Certificate Distribution Map by Province',
-    mapCardSub: 'Source: mapsource sheet (Provinsi & JumlahSertifikat). Click any province for Kab./Kota details.',
+    mapCardSub: 'Source: mapsource sheet (Propinsi Perusahaan & COUNTA of Nomor Sertifikat). Click any province for Kab./Kota details.',
     btnResetZoom: 'Reset Map',
     legendTitle: 'Certificate Count',
     drilldownDefaultTitle: 'Province Summary (mapsource)',
-    drilldownDefaultSub: 'Click a province on the map or list for Kab./Kota details (Rekapitulasi Bulanan)',
-    drilldownKabSub: 'Source: Rekapitulasi Bulanan (1 row = 1 certificate)',
+    drilldownDefaultSub: 'Click a province on the map or list for Kab./Kota details (mapsource)',
+    drilldownKabSub: 'Source: mapsource sheet (Kab./Kota breakdown)',
     kabSearchPlaceholder: 'Filter Regency/City or Province...',
     thProvOrKab: 'Province / Regency-City',
     thJumlahSertifikat: 'Count',
     rowsPerPage: 'Rows per page:',
     thPerusahaan: 'Company Name',
-    thNoPermohonan: 'Application No.',
-    thNib: 'NIB',
-    thProvinsi: 'Province',
-    thKabKota: 'Regency/City',
-    thJenis: 'Application Type',
-    thPermodalan: 'Capital',
-    thKategori: 'Category',
+    thNoSertifikat: 'Certificate No.',
+    thProvinsi: 'Company Province',
+    thKabKota: 'Company Regency/City',
+    thProvGudang: 'Warehouse Province',
+    thKabGudang: 'Warehouse Regency/City',
+    thPjt: 'PJT',
+    thCdakb: 'CDAKB',
+    thStatusPie: 'PIE Status',
     thTglTerbit: 'Issue Date',
     thTglExp: 'Expiry Date',
     thStatus: 'Validity',
@@ -172,14 +183,10 @@ const I18N = {
     btnClose: 'Close',
     modalCreateTitle: 'Add IDAK Record',
     modalEditTitle: 'Edit IDAK Record',
-    secCompany: '1. Company & Legal',
-    secLocation: '2. Office, Warehouse & Workshop',
-    secLicense: '3. License & Products',
-    secAdmin: '4. Administration & PNBP',
-    lblNoPermohonan: 'Application Number *',
+    secCompany: '1. Company & License',
+    secLocation: '2. Office & Warehouse',
+    lblNoSertifikat: 'Certificate Number *',
     lblNamaPerusahaan: 'Company Name *',
-    lblDirektur: 'Director',
-    lblPermodalan: 'Capital Status',
     btnCancel: 'Cancel',
     btnSave: 'Save Record',
     showingMeta: (start, end, total) => `Showing <span class="num">${start}–${end}</span> of <span class="num">${total.toLocaleString('en-US')}</span> records`,
@@ -246,7 +253,7 @@ function bindEvents() {
     state.lang = state.lang === 'id' ? 'en' : 'id';
     renderLangFlag();
     applyLanguage();
-    if (state.dashboardData) renderCharts(state.dashboardData);
+    if (state.dashboardData) renderDashboard(state.dashboardData);
     if (state.mapData) renderDrilldownPanel();
     renderTable();
   };
@@ -281,6 +288,20 @@ function bindEvents() {
     }
   });
 
+  // Update Data Popup triggers (Desktop & Mobile)
+  const btnOpenUpdate = document.getElementById('btnOpenUpdatePopup');
+  const mobOpenUpdate = document.getElementById('mobUpdateData');
+  if (btnOpenUpdate) btnOpenUpdate.addEventListener('click', openUpdateDataModal);
+  if (mobOpenUpdate) {
+    mobOpenUpdate.addEventListener('click', () => {
+      mobilePopup.classList.add('hidden');
+      openUpdateDataModal();
+    });
+  }
+
+  document.getElementById('btnCloseUpdateModalX').addEventListener('click', () => closeUpdateDataModal(false));
+  document.getElementById('btnDoneUpdateModal').addEventListener('click', () => closeUpdateDataModal(true));
+
   document.getElementById('btnRefresh').addEventListener('click', () => refreshAll());
   document.getElementById('mobReload').addEventListener('click', () => {
     mobilePopup.classList.add('hidden');
@@ -306,7 +327,7 @@ function bindEvents() {
     }, 400);
   });
 
-  ['filterProvinsi', 'filterPermodalan', 'filterJenis', 'filterKategori', 'filterExp'].forEach(id => {
+  ['filterProvinsi', 'filterStatusPie', 'filterCdakb', 'filterExp'].forEach(id => {
     document.getElementById(id).addEventListener('change', () => {
       state.page = 1;
       refreshActiveView();
@@ -316,9 +337,8 @@ function bindEvents() {
   document.getElementById('btnResetFilters').addEventListener('click', () => {
     document.getElementById('filterSearch').value = '';
     document.getElementById('filterProvinsi').value = '';
-    document.getElementById('filterPermodalan').value = '';
-    document.getElementById('filterJenis').value = '';
-    document.getElementById('filterKategori').value = '';
+    document.getElementById('filterStatusPie').value = '';
+    document.getElementById('filterCdakb').value = '';
     document.getElementById('filterExp').value = '';
     state.page = 1;
     refreshActiveView();
@@ -381,6 +401,26 @@ function bindEvents() {
 }
 
 // ============================================================================
+// UPDATE DATA MODAL (UPLOAD WEB APP POPUP)
+// ============================================================================
+function openUpdateDataModal() {
+  const modal = document.getElementById('updateDataModal');
+  const frame = document.getElementById('uploadWebAppFrame');
+  if (frame && (!frame.src || frame.src === 'about:blank')) {
+    frame.src = UPLOAD_WEBAPP_URL;
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeUpdateDataModal(shouldRefresh = false) {
+  const modal = document.getElementById('updateDataModal');
+  modal.classList.add('hidden');
+  if (shouldRefresh) {
+    refreshAll();
+  }
+}
+
+// ============================================================================
 // LANGUAGE & FLAG RENDERING
 // ============================================================================
 function renderLangFlag() {
@@ -426,7 +466,7 @@ function switchTab(tabName) {
   document.getElementById('view-map').classList.toggle('hidden', tabName !== 'map');
   document.getElementById('view-data').classList.toggle('hidden', tabName !== 'data');
 
-  // Show global record filters exclusively on the Edit tab
+  // Show global record filters exclusively on the Daftar tab
   document.getElementById('globalFilterSection').classList.toggle('hidden', tabName !== 'data');
 
   if (tabName === 'map') {
@@ -440,16 +480,14 @@ function getFilterParams() {
   const params = new URLSearchParams();
   const q = document.getElementById('filterSearch').value.trim();
   const provinsi = document.getElementById('filterProvinsi').value;
-  const statusPermodalan = document.getElementById('filterPermodalan').value;
-  const jenisPermohonan = document.getElementById('filterJenis').value;
-  const kategori = document.getElementById('filterKategori').value;
+  const statusPie = document.getElementById('filterStatusPie').value;
+  const cdakbStatus = document.getElementById('filterCdakb').value;
   const expStatus = document.getElementById('filterExp').value;
 
   if (q) params.set('q', q);
   if (provinsi) params.set('provinsi', provinsi);
-  if (statusPermodalan) params.set('statusPermodalan', statusPermodalan);
-  if (jenisPermohonan) params.set('jenisPermohonan', jenisPermohonan);
-  if (kategori) params.set('kategori', kategori);
+  if (statusPie) params.set('statusPie', statusPie);
+  if (cdakbStatus) params.set('cdakbStatus', cdakbStatus);
   if (expStatus) params.set('expStatus', expStatus);
 
   return params;
@@ -487,9 +525,7 @@ async function loadFilterOptions() {
   if (!json.filters) return;
 
   populateSelect('filterProvinsi', json.filters.provinsi);
-  populateSelect('filterPermodalan', json.filters.statusPermodalan);
-  populateSelect('filterJenis', json.filters.jenisPermohonan);
-  populateSelect('filterKategori', json.filters.kategori);
+  populateSelect('filterStatusPie', json.filters.statusPie);
 }
 
 function populateSelect(selectId, items) {
@@ -549,7 +585,7 @@ async function loadTableData(silent = false) {
 }
 
 // ============================================================================
-// DASHBOARD & CHARTS RENDERING (USING SWATCH PALETTE)
+// DASHBOARD & CHARTS RENDERING (SOURCE: 'data')
 // ============================================================================
 function renderDashboard(dash) {
   const kpis = dash.kpis || {};
@@ -557,7 +593,8 @@ function renderDashboard(dash) {
   document.getElementById('kpiActive').textContent = (kpis.activeCertificates || 0).toLocaleString('id-ID');
   document.getElementById('kpiExpiring').textContent = (kpis.expiringWithin90Days || 0).toLocaleString('id-ID');
   document.getElementById('kpiExpired').textContent = (kpis.expiredCertificates || 0).toLocaleString('id-ID');
-  document.getElementById('kpiNominal').innerHTML = `PNBP: Rp <span class="num">${(kpis.totalNominalPNBP || 0).toLocaleString('id-ID')}</span>`;
+  document.getElementById('kpiSubMeta').innerHTML =
+    `Pemilik Izin Edar: <span class="num">${(kpis.pemilikIzinEdarCount || 0).toLocaleString('id-ID')}</span> • CDAKB: <span class="num">${(kpis.cdakbCount || 0).toLocaleString('id-ID')}</span>`;
 
   renderCharts(dash);
 }
@@ -588,6 +625,7 @@ function renderCharts(dash) {
     }
   };
 
+  // 1. Top 10 Provinsi Persebaran IDAK
   const topProv = charts.topProvinsi || [];
   state.charts.prov = new Chart(document.getElementById('chartProvinsi'), {
     type: 'bar',
@@ -624,20 +662,19 @@ function renderCharts(dash) {
     }
   });
 
-  const katObj = charts.byKategori || {};
-  state.charts.kat = new Chart(document.getElementById('chartKategori'), {
+  // 2. Distribusi STATUS PIE
+  const pieObj = charts.byStatusPie || {};
+  state.charts.pie = new Chart(document.getElementById('chartStatusPie'), {
     type: 'doughnut',
     data: {
-      labels: Object.keys(katObj),
+      labels: Object.keys(pieObj),
       datasets: [{
-        data: Object.values(katObj),
+        data: Object.values(pieObj),
         backgroundColor: [
           PALETTE.teal,
-          PALETTE.mint,
-          PALETTE.emerald,
-          PALETTE.cyan,
           PALETTE.amber,
-          PALETTE.olive
+          PALETTE.mint,
+          PALETTE.cyan
         ]
       }]
     },
@@ -656,18 +693,18 @@ function renderCharts(dash) {
     }
   });
 
-  const jpObj = charts.byJenisPermohonan || {};
-  const spObj = charts.byStatusPermodalan || {};
-  const combinedLabels = [...Object.keys(jpObj), ...Object.keys(spObj)];
-  const combinedValues = [...Object.values(jpObj), ...Object.values(spObj)];
-  state.charts.perm = new Chart(document.getElementById('chartPermohonan'), {
+  // 3. Kepemilikan Sertifikat CDAKB
+  const cdakbObj = charts.byCdakbStatus || {};
+  const cdakbLabels = Object.keys(cdakbObj);
+  const cdakbValues = Object.values(cdakbObj);
+  state.charts.cdakb = new Chart(document.getElementById('chartCdakb'), {
     type: 'bar',
     data: {
-      labels: combinedLabels,
+      labels: cdakbLabels,
       datasets: [{
         label: 'Jumlah',
-        data: combinedValues,
-        backgroundColor: combinedLabels.map((_, idx) => idx < Object.keys(jpObj).length ? PALETTE.teal : PALETTE.mint),
+        data: cdakbValues,
+        backgroundColor: cdakbLabels.map((_, idx) => idx === 0 ? PALETTE.mint : PALETTE.olive),
         borderRadius: 6
       }]
     },
@@ -694,6 +731,7 @@ function renderCharts(dash) {
     }
   });
 
+  // 4. Tren Penerbitan per Tahun
   const yrObj = charts.byYearTerbit || {};
   const sortedYears = Object.keys(yrObj).sort();
   state.charts.yr = new Chart(document.getElementById('chartTahun'), {
@@ -738,7 +776,7 @@ function renderCharts(dash) {
 }
 
 // ============================================================================
-// PETA SEBARAN (PROVINCE CHOROPLETH FROM 'mapsource' + 'Rekapitulasi Bulanan')
+// PETA SEBARAN (PROVINCE CHOROPLETH & KAB/KOTA FROM 'mapsource')
 // ============================================================================
 function normalizeProvinceName(raw) {
   if (!raw) return '';
@@ -748,6 +786,7 @@ function normalizeProvinceName(raw) {
     .trim()
     .replace(/\./g, '')
     .replace(/^PROVINSI\s+/, '')
+    .replace(/^PROPINSI\s+/, '')
     .replace(/^PROV\s+/, '')
     .replace(/\s+/g, ' ');
 
@@ -784,13 +823,13 @@ function normalizeProvinceName(raw) {
 }
 
 function getChoroplethColor(count) {
-  if (count >= 500) return PALETTE.teal;     // #007376
-  if (count >= 200) return PALETTE.mint;     // #16AF97
-  if (count >= 100) return PALETTE.emerald;  // #43B178
-  if (count >= 50) return PALETTE.cyan;      // #06B3BC
-  if (count >= 20) return PALETTE.olive;     // #C3B82B
-  if (count >= 1) return PALETTE.lime;       // #D2DB2F
-  return PALETTE.cream;                      // #F4F7C2
+  if (count >= 500) return PALETTE.teal;
+  if (count >= 200) return PALETTE.mint;
+  if (count >= 100) return PALETTE.emerald;
+  if (count >= 50) return PALETTE.cyan;
+  if (count >= 20) return PALETTE.olive;
+  if (count >= 1) return PALETTE.lime;
+  return PALETTE.cream;
 }
 
 async function loadMapView(silent = false) {
@@ -807,7 +846,7 @@ async function loadMapView(silent = false) {
       state.geoJsonCache = geoJson;
 
       const provinceMap = {};
-      const provinceList = (json.provinces || []).map(item => {
+      (json.provinces || []).forEach(item => {
         const label = String(item.provinsi || '').trim();
         const key = normalizeProvinceName(label);
         const count = Number(item.jumlahSertifikat) || 0;
@@ -818,7 +857,6 @@ async function loadMapView(silent = false) {
             count: (provinceMap[key]?.count || 0) + count
           };
         }
-        return { key, label, count };
       });
 
       const normalizedKabKota = {};
@@ -924,7 +962,6 @@ async function initOrUpdateLeafletMap() {
         mouseout: (e) => {
           if (state.geoJsonLayer) {
             state.geoJsonLayer.resetStyle(e.target);
-            // Keep selected province border on top of neighbor borders
             state.geoJsonLayer.eachLayer(l => {
               const lName = l.feature?.properties?.Propinsi || l.feature?.properties?.PROVINSI || l.feature?.properties?.name || '';
               if (state.selectedProvinceKey && normalizeProvinceName(lName) === state.selectedProvinceKey) {
@@ -995,7 +1032,7 @@ function renderDrilldownPanel() {
     return;
   }
 
-  // Case A: A province is clicked -> show Kab./Kota breakdown from 'Rekapitulasi Bulanan'
+  // Case A: Province selected -> Kab./Kota breakdown from 'mapsource'
   if (state.selectedProvinceKey) {
     const kabObj = state.mapData.kabKotaByProvinsi[state.selectedProvinceKey] || {};
     let rows = Object.entries(kabObj)
@@ -1027,7 +1064,7 @@ function renderDrilldownPanel() {
     return;
   }
 
-  // Case B: Default overview -> show all provinces from 'mapsource' (clickable to drill down)
+  // Case B: Default overview -> all provinces from 'mapsource'
   let provRows = [...state.mapData.provinceList];
   if (searchVal) {
     provRows = provRows.filter(p => p.label.toLowerCase().includes(searchVal));
@@ -1066,11 +1103,11 @@ window.selectProvinceFromList = function(key, label) {
 };
 
 // ============================================================================
-// DATA TABLE & CRUD ACTIONS (EDIT TAB)
+// DATA TABLE & CRUD ACTIONS (DAFTAR TAB — SOURCE: 'data')
 // ============================================================================
 function getValidityBadge(tglExp) {
   const dict = I18N[state.lang];
-  if (!tglExp || tglExp === '-') return `<span class="badge badge-neutral">-</span>`;
+  if (!tglExp || tglExp === '-') return `<span class="badge badge-active">${dict.expActive}</span>`;
   const exp = new Date(tglExp);
   if (isNaN(exp)) return `<span class="badge badge-neutral">${escapeHtml(tglExp)}</span>`;
 
@@ -1089,7 +1126,7 @@ function renderTable() {
   const dict = I18N[state.lang];
 
   if (!state.currentRows.length) {
-    tbody.innerHTML = `<tr><td colspan="13" class="empty-cell">${dict.noData}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="14" class="empty-cell">${dict.noData}</td></tr>`;
     document.getElementById('tableMetaText').innerHTML = dict.showingMeta(0, 0, 0);
     document.getElementById('pageIndicator').innerHTML = '<span class="num">1</span> / <span class="num">1</span>';
     document.getElementById('btnPrevPage').disabled = true;
@@ -1098,24 +1135,25 @@ function renderTable() {
   }
 
   tbody.innerHTML = state.currentRows.map((row, idx) => {
-    const id = String(row['Nomor Permohonan'] || '');
+    const certNo = String(row['Nomor Sertifikat'] || '');
     return `
       <tr>
         <td class="sticky-col col-no">${escapeHtml(row['No'] ?? '')}</td>
         <td class="sticky-col col-name" title="${escapeHtml(row['Nama Perusahaan'])}">${escapeHtml(row['Nama Perusahaan'] || '-')}</td>
-        <td>${escapeHtml(id)}</td>
-        <td class="num-inline">${escapeHtml(row['NIB'] || '-')}</td>
-        <td>${escapeHtml(row['Provinsi'] || '-')}</td>
-        <td>${escapeHtml(row['Kab./Kota'] || '-')}</td>
-        <td>${escapeHtml(row['Jenis Permohonan'] || '-')}</td>
-        <td>${escapeHtml(row['Status Permodalan'] || '-')}</td>
-        <td title="${escapeHtml(row['Kategori'])}">${escapeHtml(row['Kategori'] || '-')}</td>
+        <td class="num-inline">${escapeHtml(certNo || '-')}</td>
+        <td>${escapeHtml(row['Propinsi Perusahaan'] || '-')}</td>
+        <td>${escapeHtml(row['Kab./Kota Perusahaan'] || '-')}</td>
+        <td>${escapeHtml(row['Propinsi Gudang'] || '-')}</td>
+        <td>${escapeHtml(row['Kab./Kota Gudang'] || '-')}</td>
+        <td>${escapeHtml(row['PJT'] || '-')}</td>
+        <td class="num-inline">${escapeHtml(row['CDAKB'] || '-')}</td>
+        <td>${escapeHtml(row['STATUS PIE'] || '-')}</td>
         <td class="num-inline">${escapeHtml(row['Tgl Terbit'] || '-')}</td>
         <td class="num-inline">${escapeHtml(row['Tgl Exp'] || '-')}</td>
         <td>${getValidityBadge(row['Tgl Exp'])}</td>
         <td>
           <div class="action-group">
-            <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
+            <button type="button" class="icon-btn" title="Detail" onclick="openDetailModal(${idx})">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
             </button>
             <button type="button" class="icon-btn is-disabled" aria-disabled="true" title="Tidak bisa edit untuk user ini" onclick="notifyReadOnlyUser()">
@@ -1146,24 +1184,16 @@ window.openDetailModal = function(rowIndex) {
   if (!row) return;
 
   document.getElementById('detailTitle').textContent = row['Nama Perusahaan'] || '-';
-  document.getElementById('detailSubtitle').textContent = `${row['Nomor Permohonan'] || ''} • NIB: ${row['NIB'] || '-'}`;
+  document.getElementById('detailSubtitle').textContent = `Nomor Sertifikat: ${row['Nomor Sertifikat'] || '-'} • ${row['STATUS PIE'] || '-'}`;
 
   const groups = [
     {
-      title: 'Identitas & Legalitas',
-      fields: ['No', 'Nomor Permohonan', 'Nama Perusahaan', 'NIB', 'NPWP', 'Status Permodalan', 'Direktur', 'PJT', 'Email Kantor', 'Telp Kantor', 'Nama User', 'Email User', 'Telp User', 'Trader ID']
+      title: 'Identitas & Perizinan',
+      fields: ['No', 'Nomor Sertifikat', 'Nama Perusahaan', 'Tgl Terbit', 'Tgl Exp', 'PJT', 'CDAKB', 'STATUS PIE']
     },
     {
-      title: 'Lokasi Kantor, Gudang & Bengkel',
-      fields: ['Alamat Perusahaan', 'Provinsi', 'Kab./Kota', 'Alamat Gudang', 'Provinsi Gudang', 'Kab./Kota Gudang', 'Alamat Bengkel', 'Provinsi Bengkel', 'Kab./Kota Bengkel']
-    },
-    {
-      title: 'Perizinan & Produk',
-      fields: ['Jenis Permohonan', 'Status Permohonan', 'Nomor Sertifikat', 'ID Izin', 'Tgl Terbit', 'Tgl Exp', 'No CDAKB', 'Jenis Perubahan', 'Kategori', 'Jenis Produk']
-    },
-    {
-      title: 'Administrasi & Pembayaran',
-      fields: ['Kode Billing', 'Nominal', 'Nomor NTB', 'Nomor NTPN', 'Tgl Bayar', 'Tgl Pengajuan', 'Kirim TD 1', 'Kirim TD 2', 'Tgl SPB']
+      title: 'Alamat Kantor & Gudang',
+      fields: ['Alamat Perusahaan', 'Propinsi Perusahaan', 'Kab./Kota Perusahaan', 'Alamat Gudang', 'Propinsi Gudang', 'Kab./Kota Gudang']
     }
   ];
 
@@ -1190,7 +1220,7 @@ function openCreateModal() {
   const form = document.getElementById('crudForm');
   form.reset();
 
-  const pkInput = form.elements['Nomor Permohonan'];
+  const pkInput = form.elements['Nomor Sertifikat'];
   pkInput.readOnly = false;
 
   document.getElementById('crudModalTitle').textContent = I18N[state.lang].modalCreateTitle;
@@ -1203,7 +1233,7 @@ window.openEditModal = function(rowIndex) {
   if (!row) return;
 
   state.crudMode = 'edit';
-  state.editingId = String(row['Nomor Permohonan'] || '').trim();
+  state.editingId = String(row['Nomor Sertifikat'] || '').trim();
 
   const form = document.getElementById('crudForm');
   form.reset();
@@ -1214,7 +1244,7 @@ window.openEditModal = function(rowIndex) {
     }
   });
 
-  form.elements['Nomor Permohonan'].readOnly = true;
+  form.elements['Nomor Sertifikat'].readOnly = true;
   document.getElementById('crudModalTitle').textContent = I18N[state.lang].modalEditTitle;
   resetFormTabs();
   document.getElementById('crudModal').classList.remove('hidden');
@@ -1264,7 +1294,7 @@ window.confirmDeleteRecord = async function(rowIndex) {
   const row = state.currentRows[rowIndex];
   if (!row) return;
 
-  const id = String(row['Nomor Permohonan'] || '').trim();
+  const id = String(row['Nomor Sertifikat'] || '').trim();
   const name = row['Nama Perusahaan'] || id;
   if (!window.confirm(I18N[state.lang].confirmDelete(id, name))) return;
 
@@ -1296,7 +1326,7 @@ async function exportCurrentXlsx() {
     const params = getFilterParams();
     params.set('action', 'list');
     params.set('page', '1');
-    params.set('limit', '500');
+    params.set('limit', '1000');
 
     const res = await fetch(`${API_URL}?${params.toString()}`);
     const json = await res.json();
@@ -1304,7 +1334,7 @@ async function exportCurrentXlsx() {
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
     const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'IDAK');
+    XLSX.utils.book_append_sheet(workbook, worksheet, 'data');
     XLSX.writeFile(workbook, `IDAK_Export_${new Date().toISOString().slice(0, 10)}.xlsx`);
 
     showToast(I18N[state.lang].toastExported);

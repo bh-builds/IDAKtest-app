@@ -1330,3 +1330,54 @@ thead .sticky-col {
     height: 360px;
   }
 }
+
+/* ==========================================================================
+   Update Data Uploader Popup Modal
+   ========================================================================== */
+.btn-teal-outline {
+  background: rgba(0, 115, 118, 0.08);
+  color: var(--teal, #007376);
+  border: 1px solid rgba(0, 115, 118, 0.28);
+  font-weight: 600;
+}
+
+.btn-teal-outline:hover {
+  background: rgba(0, 115, 118, 0.14);
+  color: #005b5e;
+  border-color: var(--teal, #007376);
+}
+
+.upload-modal-body {
+  padding: 0;
+  background: #f6faf9;
+  display: flex;
+  flex-direction: column;
+  min-height: 470px;
+}
+
+.upload-webapp-frame {
+  width: 100%;
+  height: 470px;
+  border: none;
+  display: block;
+  background: #f6faf9;
+}
+
+.upload-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.upload-ext-link {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--teal, #007376);
+  text-decoration: none;
+}
+
+.upload-ext-link:hover {
+  text-decoration: underline;
+}
