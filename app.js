@@ -1,6 +1,38 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbxL6ZLMWtxt6q0nU4ORkclPKIAP2G1oDe9ipV-d7DF_z4umE7Z113r4XZXI2C7xSkSJ/exec';
 const INDONESIA_GEOJSON_URL = 'https://raw.githubusercontent.com/superpikar/indonesia-geojson/master/indonesia-province-simple.json';
 
+async function fetchJsonWithRetry(url, options = {}, retries = 2, delayMs = 700) {
+  let lastErr;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    try {
+      const res = await fetch(url, options);
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status} ${res.statusText || ''}`.trim());
+      }
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch (_) {
+        throw new Error(I18N[state.lang]?.errNetworkApi || 'Invalid JSON response from server.');
+      }
+    } catch (err) {
+      lastErr = err;
+      const isNetworkOrTransient =
+        err instanceof TypeError ||
+        /Failed to fetch|NetworkError|Load failed|HTTP (429|500|502|503|504)/i.test(err?.message || '');
+      if (attempt < retries && isNetworkOrTransient) {
+        await new Promise(r => setTimeout(r, delayMs * (attempt + 1)));
+        continue;
+      }
+      if (err instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(err?.message || '')) {
+        throw new Error(I18N[state.lang]?.errNetworkApi || err.message);
+      }
+      throw err;
+    }
+  }
+  throw lastErr;
+}
+
 // ============================================================================
 // SWATCH IMAGE GLOBAL COLOR PALETTE
 // ============================================================================
@@ -138,7 +170,9 @@ const I18N = {
     toastDeleted: 'Data berhasil dihapus.',
     toastExported: 'File XLSX berhasil diunduh.',
     toastNoEditPermission: 'Tidak bisa edit untuk user ini',
-    toastUpdateDisabled: 'Fitur Update Data sementara dinonaktifkan'
+    toastUpdateDisabled: 'Fitur Update Data sementara dinonaktifkan',
+    errNetworkApi: 'Gagal terhubung ke server Apps Script (periksa koneksi internet atau izin akses deployment Web App).',
+    errGeoJsonLayer: 'Layer batas peta gagal dimuat; ringkasan & rincian wilayah tetap ditampilkan.'
   },
   en: {
     appTitle: 'Monitor',
@@ -258,7 +292,9 @@ const I18N = {
     toastDeleted: 'Record deleted successfully.',
     toastExported: 'XLSX file downloaded.',
     toastNoEditPermission: 'Editing is disabled for this user',
-    toastUpdateDisabled: 'Update Data feature is temporarily disabled'
+    toastUpdateDisabled: 'Update Data feature is temporarily disabled',
+    errNetworkApi: 'Failed to connect to Apps Script server (check internet connection or Web App deployment access).',
+    errGeoJsonLayer: 'Map boundary layer failed to load; province summary and breakdown remain available.'
   }
 };
 
@@ -300,7 +336,8 @@ document.addEventListener('DOMContentLoaded', () => {
 async function initLoad() {
   setLoading(true);
   try {
-    await Promise.all([loadFilterOptions(), refreshActiveView()]);
+    await refreshActiveView();
+    await loadFilterOptions();
   } catch (err) {
     showToast(`Error: ${err.message}`);
   } finally {
@@ -618,7 +655,7 @@ function processAndPostExcelFile() {
         return;
       }
 
-      const res = await fetch(API_URL, {
+      const json = await fetchJsonWithRetry(API_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
@@ -627,9 +664,7 @@ function processAndPostExcelFile() {
           rows: rows2D,
           row1Skipped: true
         })
-      });
-
-      const json = await res.json();
+      }, 1);
       if (json.error) {
         throw new Error(json.error);
       }
@@ -778,10 +813,10 @@ async function refreshAll() {
   setLoading(true);
   try {
     state.mapData = null;
-    await Promise.all([loadFilterOptions(), loadDashboardData(true), loadTableData(true)]);
-    if (state.activeTab === 'map') {
-      await loadMapView(true);
-    }
+    await refreshActiveView();
+    await loadFilterOptions();
+    if (state.activeTab !== 'dashboard') await loadDashboardData(true);
+    if (state.activeTab !== 'data') await loadTableData(true);
   } finally {
     setLoading(false);
     refreshBtns.forEach(b => b && b.classList.remove('is-spinning'));
@@ -789,12 +824,15 @@ async function refreshAll() {
 }
 
 async function loadFilterOptions() {
-  const res = await fetch(`${API_URL}?action=filters`);
-  const json = await res.json();
-  if (!json.filters) return;
+  try {
+    const json = await fetchJsonWithRetry(`${API_URL}?action=filters`);
+    if (!json.filters) return;
 
-  populateSelect('filterProvinsi', json.filters.provinsi);
-  populateSelect('filterStatusPie', json.filters.statusPie);
+    populateSelect('filterProvinsi', json.filters.provinsi);
+    populateSelect('filterStatusPie', json.filters.statusPie);
+  } catch (err) {
+    console.warn('Filter options fetch warning:', err);
+  }
 }
 
 function populateSelect(selectId, items) {
@@ -817,8 +855,7 @@ function populateSelect(selectId, items) {
 async function loadDashboardData(silent = false) {
   if (!silent) setLoading(true);
   try {
-    const dashRes = await fetch(`${API_URL}?action=dashboard`);
-    const dashJson = await dashRes.json();
+    const dashJson = await fetchJsonWithRetry(`${API_URL}?action=dashboard`);
     if (dashJson.error) throw new Error(dashJson.error);
 
     state.dashboardData = dashJson.dashboard;
@@ -838,8 +875,7 @@ async function loadTableData(silent = false) {
     params.set('page', String(state.page));
     params.set('limit', String(state.limit));
 
-    const res = await fetch(`${API_URL}?${params.toString()}`);
-    const json = await res.json();
+    const json = await fetchJsonWithRetry(`${API_URL}?${params.toString()}`);
     if (json.error) throw new Error(json.error);
 
     state.currentRows = json.data || [];
@@ -1109,14 +1145,17 @@ async function loadMapView(silent = false) {
   if (!silent) setLoading(true);
   try {
     if (!state.mapData) {
-      const mapPromise = fetch(`${API_URL}?action=map`).then(r => r.json());
-      const geoPromise = state.geoJsonCache
-        ? Promise.resolve(state.geoJsonCache)
-        : fetch(INDONESIA_GEOJSON_URL).then(r => r.json());
-
-      const [json, geoJson] = await Promise.all([mapPromise, geoPromise]);
+      const json = await fetchJsonWithRetry(`${API_URL}?action=map`);
       if (json.error) throw new Error(json.error);
-      state.geoJsonCache = geoJson;
+
+      if (!state.geoJsonCache) {
+        try {
+          state.geoJsonCache = await fetchJsonWithRetry(INDONESIA_GEOJSON_URL, {}, 1);
+        } catch (geoErr) {
+          console.warn('GeoJSON layer unavailable:', geoErr);
+          showToast(I18N[state.lang].errGeoJsonLayer, 'amber');
+        }
+      }
 
       const provinceMap = {};
       (json.provinces || []).forEach(item => {
@@ -1190,8 +1229,12 @@ async function initOrUpdateLeafletMap() {
   }, 80);
 
   if (!state.geoJsonCache) {
-    const geoRes = await fetch(INDONESIA_GEOJSON_URL);
-    state.geoJsonCache = await geoRes.json();
+    try {
+      state.geoJsonCache = await fetchJsonWithRetry(INDONESIA_GEOJSON_URL, {}, 1);
+    } catch (geoErr) {
+      console.warn('GeoJSON boundary unavailable:', geoErr);
+      return;
+    }
   }
 
   if (state.geoJsonLayer) {
@@ -1572,12 +1615,11 @@ async function handleCrudSubmit(e) {
   saveBtn.disabled = true;
 
   try {
-    const res = await fetch(API_URL, {
+    const json = await fetchJsonWithRetry(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(body)
-    });
-    const json = await res.json();
+    }, 1);
     if (json.error) throw new Error(json.error);
 
     document.getElementById('crudModal').classList.add('hidden');
@@ -1600,12 +1642,11 @@ window.confirmDeleteRecord = async function(rowIndex) {
 
   setLoading(true);
   try {
-    const res = await fetch(API_URL, {
+    const json = await fetchJsonWithRetry(API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action: 'delete', id })
-    });
-    const json = await res.json();
+    }, 1);
     if (json.error) throw new Error(json.error);
 
     showToast(I18N[state.lang].toastDeleted);
@@ -1628,8 +1669,7 @@ async function exportCurrentXlsx() {
     params.set('page', '1');
     params.set('limit', '1000');
 
-    const res = await fetch(`${API_URL}?${params.toString()}`);
-    const json = await res.json();
+    const json = await fetchJsonWithRetry(`${API_URL}?${params.toString()}`);
     const rows = (json.data || []).map(({ _rowIndex, ...rest }) => rest);
 
     const worksheet = XLSX.utils.json_to_sheet(rows);
