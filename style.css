@@ -341,6 +341,9 @@ body {
 .popup-item {
   width: 100%;
   min-height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   text-align: left;
   background: transparent;
   border: 1px solid transparent;
@@ -352,6 +355,10 @@ body {
   color: var(--text-secondary);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.popup-item .ui-icon {
+  flex-shrink: 0;
 }
 
 .popup-item:hover {
@@ -658,6 +665,27 @@ textarea:focus {
   gap: 12px;
 }
 
+.map-detail-head > div {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 64%;
+}
+
+.map-detail-head h3,
+.map-detail-head .card-sub-note {
+  overflow-wrap: break-word;
+  word-wrap: break-word;
+  line-height: 1.35;
+}
+
+.map-detail-head .period-badge {
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 118px;
+  text-align: center;
+  padding: 6px 14px;
+}
+
 .leaflet-container-wrap {
   position: relative;
   height: 500px;
@@ -781,12 +809,21 @@ textarea:focus {
    ========================================================================== */
 .table-toolbar {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 10px;
   font-size: 12.5px;
   font-weight: 500;
   color: var(--text-muted);
+}
+
+.table-toolbar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  width: 100%;
 }
 
 .page-size-wrap {
@@ -1217,28 +1254,30 @@ thead .sticky-col {
 }
 
 .btn-disabled-locked {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #a7f3d0;
+  background: #f1f5f9;
+  color: #64748b;
+  border: 1px solid #cbd5e1;
+  box-shadow: none;
   padding: 6px 12px;
   cursor: not-allowed;
 }
 
 .btn-disabled-locked:hover {
-  background: #d1fae5;
-  color: #064e3b;
-  border-color: #6ee7b7;
+  background: #e2e8f0;
+  color: #475569;
+  border-color: #94a3b8;
+  box-shadow: none;
 }
 
 .popup-item.popup-item-disabled {
-  background: #ecfdf5;
-  color: #065f46;
+  background: #f1f5f9;
+  color: #64748b;
   cursor: not-allowed;
 }
 
 .popup-item.popup-item-disabled:hover {
-  background: #d1fae5;
-  color: #064e3b;
+  background: #e2e8f0;
+  color: #475569;
 }
 
 .icon-btn.is-disabled {
@@ -1272,7 +1311,12 @@ thead .sticky-col {
 
 .site-footer-text {
   margin: 0;
-  font-size: 12px;
+  font-family: 'Plus Jakarta Sans', 'Arial Narrow', system-ui, -apple-system, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  font-stretch: condensed;
+  letter-spacing: -0.02em;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
