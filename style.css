@@ -1033,14 +1033,14 @@ thead .sticky-col {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
-  z-index: 100;
+  padding: 68px 16px 20px;
+  z-index: 1150;
 }
 
 .modal-card {
   background: var(--surface);
   width: 100%;
-  max-height: 88vh;
+  max-height: calc(100vh - 96px);
   border: 1px solid var(--border);
   border-top: 2px solid var(--brand-teal);
   border-radius: var(--radius-lg);
@@ -1048,6 +1048,35 @@ thead .sticky-col {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+#detailModal .modal-card {
+  max-width: 720px;
+  max-height: min(76vh, calc(100vh - 112px));
+}
+
+#detailModal .modal-header {
+  padding: 12px 20px;
+}
+
+#detailModal .modal-body {
+  padding: 14px 20px;
+}
+
+#detailModal .modal-footer {
+  padding: 10px 20px;
+}
+
+#detailModal .detail-group-title {
+  margin: 12px 0 6px;
+}
+
+#detailModal .detail-group-title:first-child {
+  margin-top: 0;
+}
+
+#detailModal .drawer-row {
+  padding: 3.5px 0;
 }
 
 .modal-lg { max-width: 780px; }
