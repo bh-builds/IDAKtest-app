@@ -767,13 +767,95 @@ function handleExcelFileSelection(file) {
   btnUpload.disabled = false;
 }
 
+function isHtmlDisguisedXls_(uint8Array) {
+  const sampleLen = Math.min(uint8Array.length, 1024);
+  let head = '';
+  for (let i = 0; i < sampleLen; i++) {
+    head += String.fromCharCode(uint8Array[i]);
+  }
+  const lower = head.trimStart().toLowerCase();
+  return lower.startsWith('<html') || lower.startsWith('<!doctype html') || lower.includes('<table');
+}
+
+function cleanExcelCellText_(val) {
+  if (val === undefined || val === null) return '';
+  let s = String(val);
+  // Normalize literal or decoded <br> tags left by legacy HTML-.xls exports
+  s = s.replace(/<br\s*\/?>/gi, ' ');
+  s = s.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim();
+  // Strip Excel text-forcing leading apostrophe (e.g. CDAKB "'812010386351600090009")
+  if (s.length > 1 && s.charAt(0) === "'" && /^\d+$/.test(s.slice(1))) {
+    s = s.slice(1);
+  }
+  return s;
+}
+
+function parseHtmlXlsToRows2D_(uint8Array) {
+  const decoder = new TextDecoder('iso-8859-1');
+  const htmlText = decoder.decode(uint8Array);
+  const parser = new DOMParser();
+  const doc = parser.parseFromString(htmlText, 'text/html');
+  const tables = Array.from(doc.querySelectorAll('table'));
+
+  if (tables.length === 0) {
+    throw new Error('File .xls berbasis HTML tidak memiliki tabel data.');
+  }
+
+  // Pick the table whose rows contain the "Nomor Sertifikat" header (fallback to largest table)
+  let targetTable = null;
+  let headerRowIdx = -1;
+
+  for (const tbl of tables) {
+    const trs = Array.from(tbl.querySelectorAll('tr'));
+    for (let i = 0; i < Math.min(trs.length, 10); i++) {
+      const cells = Array.from(trs[i].querySelectorAll('th, td')).map(c => cleanExcelCellText_(c.textContent));
+      if (cells.some(c => c.toLowerCase() === 'nomor sertifikat')) {
+        targetTable = tbl;
+        headerRowIdx = i;
+        break;
+      }
+    }
+    if (targetTable) break;
+  }
+
+  if (!targetTable) {
+    targetTable = tables.reduce((best, tbl) =>
+      tbl.querySelectorAll('tr').length > best.querySelectorAll('tr').length ? tbl : best
+    , tables[0]);
+    headerRowIdx = 0;
+  }
+
+  const trs = Array.from(targetTable.querySelectorAll('tr')).slice(headerRowIdx);
+  const rows2D = [];
+  for (const tr of trs) {
+    const cells = Array.from(tr.querySelectorAll('th, td')).map(c => cleanExcelCellText_(c.textContent));
+    if (cells.some(c => c !== '')) {
+      rows2D.push(cells);
+    }
+  }
+  return rows2D;
+}
+
+function normalizeSpreadsheetRows2D_(rawRows2D) {
+  if (!Array.isArray(rawRows2D) || rawRows2D.length < 2) return [];
+  // Dynamically find header row containing "Nomor Sertifikat" (fallback to index 1 for legacy title row)
+  let headerIdx = -1;
+  for (let i = 0; i < Math.min(rawRows2D.length, 10); i++) {
+    const row = rawRows2D[i];
+    if (Array.isArray(row) && row.some(c => cleanExcelCellText_(c).toLowerCase() === 'nomor sertifikat')) {
+      headerIdx = i;
+      break;
+    }
+  }
+  if (headerIdx === -1) headerIdx = 1;
+
+  return rawRows2D.slice(headerIdx).map(row =>
+    Array.isArray(row) ? row.map(cleanExcelCellText_) : []
+  ).filter(row => row.some(c => c !== ''));
+}
+
 function processAndPostExcelFile() {
   if (!selectedExcelFile) return;
-
-  if (typeof XLSX === 'undefined') {
-    showExcelUploadError(I18N[state.lang].uploadNoLib);
-    return;
-  }
 
   const btnUpload = document.getElementById('btnExcelUploadSubmit');
   const btnText = document.getElementById('btnExcelUploadText');
@@ -789,18 +871,25 @@ function processAndPostExcelFile() {
   reader.onload = async function(evt) {
     try {
       const data = new Uint8Array(evt.target.result);
-      const workbook = XLSX.read(data, { type: 'array', cellDates: false });
-      const firstSheetName = workbook.SheetNames[0];
-      const worksheet = workbook.Sheets[firstSheetName];
+      let rows2D = [];
 
-      const rawRows2D = XLSX.utils.sheet_to_json(worksheet, {
-        header: 1,
-        defval: '',
-        raw: false
-      });
-
-      // Skip Row 1 (title row at index 0); Row 2 (index 1) = column headers; Row 3+ (index 2+) = data
-      const rows2D = rawRows2D.slice(1);
+      if (isHtmlDisguisedXls_(data)) {
+        // Direct parse for legacy HTML-based .xls exports (e.g. Rekapitulasi IDAK) — no conversion/repair needed
+        rows2D = parseHtmlXlsToRows2D_(data);
+      } else {
+        if (typeof XLSX === 'undefined') {
+          throw new Error(I18N[state.lang].uploadNoLib);
+        }
+        const workbook = XLSX.read(data, { type: 'array', cellDates: false });
+        const firstSheetName = workbook.SheetNames[0];
+        const worksheet = workbook.Sheets[firstSheetName];
+        const rawRows2D = XLSX.utils.sheet_to_json(worksheet, {
+          header: 1,
+          defval: '',
+          raw: false
+        });
+        rows2D = normalizeSpreadsheetRows2D_(rawRows2D);
+      }
 
       if (!rows2D || rows2D.length < 2) {
         btnUpload.disabled = false;
