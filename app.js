@@ -182,6 +182,8 @@ const I18N = {
     loginSuccess: 'Login berhasil.',
     loginFailed: 'Username atau password salah.',
     loginRequired: 'Silakan login terlebih dahulu untuk melakukan Update Data.',
+    btnLogout: 'Logout',
+    toastLoggedOut: 'Berhasil logout.',
     errNetworkApi: 'Gagal terhubung ke server Apps Script (periksa koneksi internet atau izin akses deployment Web App).',
     errGeoJsonLayer: 'Layer batas peta gagal dimuat; ringkasan & rincian wilayah tetap ditampilkan.'
   },
@@ -315,6 +317,8 @@ const I18N = {
     loginSuccess: 'Signed in successfully.',
     loginFailed: 'Invalid username or password.',
     loginRequired: 'Please sign in first to update data.',
+    btnLogout: 'Logout',
+    toastLoggedOut: 'Signed out successfully.',
     errNetworkApi: 'Failed to connect to Apps Script server (check internet connection or Web App deployment access).',
     errGeoJsonLayer: 'Map boundary layer failed to load; province summary and breakdown remain available.'
   }
@@ -355,6 +359,7 @@ const state = {
 document.addEventListener('DOMContentLoaded', () => {
   renderLangFlag();
   applyLanguage();
+  updateAuthUI();
   bindEvents();
   initLoad();
 });
@@ -445,6 +450,30 @@ function bindEvents() {
   initExcelUploadHandlers();
   const loginForm = document.getElementById('loginForm');
   if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
+
+  const btnLogout = document.getElementById('btnLogout');
+  if (btnLogout) btnLogout.addEventListener('click', handleLogout);
+
+  const mobLogout = document.getElementById('mobLogout');
+  if (mobLogout) {
+    mobLogout.addEventListener('click', () => {
+      mobilePopup.classList.add('hidden');
+      handleLogout();
+    });
+  }
+
+  const btnTogglePwd = document.getElementById('btnToggleLoginPassword');
+  if (btnTogglePwd) {
+    btnTogglePwd.addEventListener('click', () => {
+      const pwdInput = document.getElementById('loginPassword');
+      if (!pwdInput) return;
+      const isPassword = pwdInput.type === 'password';
+      pwdInput.type = isPassword ? 'text' : 'password';
+      btnTogglePwd.innerHTML = isPassword
+        ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>'
+        : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+    });
+  }
 
   document.getElementById('btnRefresh').addEventListener('click', () => refreshAll());
   document.getElementById('mobReload').addEventListener('click', () => {
@@ -570,6 +599,8 @@ function openLoginModal() {
   const btn = document.getElementById('btnLoginSubmit');
   const btnText = document.getElementById('btnLoginSubmitText');
   if (form) form.reset();
+  const pwdInput = document.getElementById('loginPassword');
+  if (pwdInput) pwdInput.type = 'password';
   if (errBox) {
     errBox.classList.add('hidden');
     errBox.textContent = '';
@@ -583,11 +614,27 @@ function openLoginModal() {
   }, 60);
 }
 
+function updateAuthUI() {
+  const isLoggedIn = Boolean(state.auth && state.auth.token);
+  const btnLogout = document.getElementById('btnLogout');
+  const mobLogout = document.getElementById('mobLogout');
+  if (btnLogout) btnLogout.classList.toggle('hidden', !isLoggedIn);
+  if (mobLogout) mobLogout.classList.toggle('hidden', !isLoggedIn);
+}
+
 function clearAuthSession() {
   state.auth.token = null;
   state.auth.username = null;
   sessionStorage.removeItem('monidak_auth_token');
   sessionStorage.removeItem('monidak_auth_user');
+  updateAuthUI();
+}
+
+function handleLogout() {
+  clearAuthSession();
+  const updateModal = document.getElementById('updateDataModal');
+  if (updateModal) updateModal.classList.add('hidden');
+  showToast(I18N[state.lang].toastLoggedOut);
 }
 
 async function handleLoginSubmit(e) {
@@ -621,6 +668,7 @@ async function handleLoginSubmit(e) {
     state.auth.username = json.username || username;
     sessionStorage.setItem('monidak_auth_token', state.auth.token);
     sessionStorage.setItem('monidak_auth_user', state.auth.username);
+    updateAuthUI();
 
     document.getElementById('loginModal').classList.add('hidden');
     showToast(I18N[state.lang].loginSuccess);
