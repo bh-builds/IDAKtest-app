@@ -78,7 +78,7 @@
           <span id="langFlag" class="flag-circle"></span>
           <span id="langCode">ID</span>
         </button>
-        <button type="button" id="btnOpenUpdatePopup" class="btn btn-disabled-locked" aria-disabled="true">
+        <button type="button" id="btnOpenUpdatePopup" class="btn btn-primary">
           <svg class="ui-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
             <polyline points="17 8 12 3 7 8"></polyline>
@@ -147,7 +147,7 @@
       <span data-i18n="tabEdit">Daftar</span>
     </button>
     <hr class="popup-divider" />
-    <button type="button" id="mobUpdateData" class="popup-item popup-item-disabled" aria-disabled="true">
+    <button type="button" id="mobUpdateData" class="popup-item">
       <svg class="ui-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
         <polyline points="17 8 12 3 7 8"></polyline>
@@ -503,6 +503,41 @@
   <!-- =====================================================================
        UPDATE DATA POPUP MODAL (SELF-CONTAINED EXCEL UPSERT)
        ===================================================================== -->
+  <!-- LOGIN MODAL (Protects Update Data / Upsert) -->
+  <div id="loginModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="loginModalTitle">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h3 id="loginModalTitle" data-i18n="loginModalTitle">Login Admin</h3>
+          <span data-i18n="loginModalSub">Masuk untuk mengakses fitur Update Data (Excel Upsert).</span>
+        </div>
+        <button type="button" class="modal-close" data-close="loginModal" aria-label="Tutup">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <form id="loginForm" autocomplete="off">
+        <div class="modal-body login-modal-body">
+          <div id="loginErrorBox" class="login-error-box hidden" role="alert"></div>
+          <div class="form-field">
+            <label for="loginUsername" data-i18n="lblUsername">Username</label>
+            <input type="text" id="loginUsername" name="username" required data-i18n-placeholder="loginPlaceholderUser" placeholder="Masukkan username" />
+          </div>
+          <div class="form-field">
+            <label for="loginPassword" data-i18n="lblPassword">Password</label>
+            <input type="password" id="loginPassword" name="password" required data-i18n-placeholder="loginPlaceholderPass" placeholder="Masukkan password" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close="loginModal" data-i18n="btnCancel">Batal</button>
+          <button type="submit" id="btnLoginSubmit" class="btn btn-primary">
+            <span id="btnLoginSubmitText" data-i18n="btnLogin">Masuk</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- UPDATE DATA MODAL (Excel Upload) -->
   <div id="updateDataModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="updateDataModalTitle">
     <div class="modal-card modal-md">
       <div class="modal-header">

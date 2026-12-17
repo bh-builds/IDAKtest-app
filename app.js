@@ -171,6 +171,17 @@ const I18N = {
     toastExported: 'File XLSX berhasil diunduh.',
     toastNoEditPermission: 'Tidak bisa edit untuk user ini',
     toastUpdateDisabled: 'Fitur Update Data sementara dinonaktifkan',
+    loginModalTitle: 'Login Admin',
+    loginModalSub: 'Masuk untuk mengakses fitur Update Data (Excel Upsert).',
+    lblUsername: 'Username',
+    lblPassword: 'Password',
+    loginPlaceholderUser: 'Masukkan username',
+    loginPlaceholderPass: 'Masukkan password',
+    btnLogin: 'Masuk',
+    loginVerifying: 'Memverifikasi...',
+    loginSuccess: 'Login berhasil.',
+    loginFailed: 'Username atau password salah.',
+    loginRequired: 'Silakan login terlebih dahulu untuk melakukan Update Data.',
     errNetworkApi: 'Gagal terhubung ke server Apps Script (periksa koneksi internet atau izin akses deployment Web App).',
     errGeoJsonLayer: 'Layer batas peta gagal dimuat; ringkasan & rincian wilayah tetap ditampilkan.'
   },
@@ -293,6 +304,17 @@ const I18N = {
     toastExported: 'XLSX file downloaded.',
     toastNoEditPermission: 'Editing is disabled for this user',
     toastUpdateDisabled: 'Update Data feature is temporarily disabled',
+    loginModalTitle: 'Admin Login',
+    loginModalSub: 'Sign in to access Update Data (Excel Upsert).',
+    lblUsername: 'Username',
+    lblPassword: 'Password',
+    loginPlaceholderUser: 'Enter username',
+    loginPlaceholderPass: 'Enter password',
+    btnLogin: 'Sign In',
+    loginVerifying: 'Verifying...',
+    loginSuccess: 'Signed in successfully.',
+    loginFailed: 'Invalid username or password.',
+    loginRequired: 'Please sign in first to update data.',
     errNetworkApi: 'Failed to connect to Apps Script server (check internet connection or Web App deployment access).',
     errGeoJsonLayer: 'Map boundary layer failed to load; province summary and breakdown remain available.'
   }
@@ -301,7 +323,7 @@ const I18N = {
 // ============================================================================
 // APPLICATION STATE
 // ============================================================================
-const UPDATE_DATA_ENABLED = false;
+const UPDATE_DATA_ENABLED = true;
 
 const state = {
   lang: 'id',
@@ -320,7 +342,11 @@ const state = {
   geoJsonCache: null,
   crudMode: 'create',
   editingId: null,
-  charts: {}
+  charts: {},
+  auth: {
+    token: sessionStorage.getItem('monidak_auth_token') || null,
+    username: sessionStorage.getItem('monidak_auth_user') || null
+  }
 };
 
 // ============================================================================
@@ -400,7 +426,7 @@ function bindEvents() {
         showToast(I18N[state.lang].toastUpdateDisabled, 'amber');
         return;
       }
-      openUpdateDataModal();
+      requestUpdateDataAccess();
     });
   }
   if (mobOpenUpdate) {
@@ -410,13 +436,15 @@ function bindEvents() {
         showToast(I18N[state.lang].toastUpdateDisabled, 'amber');
         return;
       }
-      openUpdateDataModal();
+      requestUpdateDataAccess();
     });
   }
 
   document.getElementById('btnCloseUpdateModalX').addEventListener('click', () => closeUpdateDataModal());
   document.getElementById('btnCloseUpdateModalFooter').addEventListener('click', () => closeUpdateDataModal());
   initExcelUploadHandlers();
+  const loginForm = document.getElementById('loginForm');
+  if (loginForm) loginForm.addEventListener('submit', handleLoginSubmit);
 
   document.getElementById('btnRefresh').addEventListener('click', () => refreshAll());
   document.getElementById('mobReload').addEventListener('click', () => {
@@ -527,6 +555,84 @@ function bindEvents() {
 // ============================================================================
 let selectedExcelFile = null;
 let uploadDidMutateData = false;
+
+function requestUpdateDataAccess() {
+  if (state.auth && state.auth.token) {
+    openUpdateDataModal();
+    return;
+  }
+  openLoginModal();
+}
+
+function openLoginModal() {
+  const form = document.getElementById('loginForm');
+  const errBox = document.getElementById('loginErrorBox');
+  const btn = document.getElementById('btnLoginSubmit');
+  const btnText = document.getElementById('btnLoginSubmitText');
+  if (form) form.reset();
+  if (errBox) {
+    errBox.classList.add('hidden');
+    errBox.textContent = '';
+  }
+  if (btn) btn.disabled = false;
+  if (btnText) btnText.textContent = I18N[state.lang].btnLogin;
+  document.getElementById('loginModal').classList.remove('hidden');
+  setTimeout(() => {
+    const userEl = document.getElementById('loginUsername');
+    if (userEl) userEl.focus();
+  }, 60);
+}
+
+function clearAuthSession() {
+  state.auth.token = null;
+  state.auth.username = null;
+  sessionStorage.removeItem('monidak_auth_token');
+  sessionStorage.removeItem('monidak_auth_user');
+}
+
+async function handleLoginSubmit(e) {
+  e.preventDefault();
+  const username = document.getElementById('loginUsername').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  const errBox = document.getElementById('loginErrorBox');
+  const btn = document.getElementById('btnLoginSubmit');
+  const btnText = document.getElementById('btnLoginSubmitText');
+
+  errBox.classList.add('hidden');
+  btn.disabled = true;
+  btnText.textContent = I18N[state.lang].loginVerifying;
+
+  try {
+    const json = await fetchJsonWithRetry(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({
+        action: 'login',
+        username,
+        password
+      })
+    }, 1);
+
+    if (json.error || !json.token) {
+      throw new Error(json.error || I18N[state.lang].loginFailed);
+    }
+
+    state.auth.token = json.token;
+    state.auth.username = json.username || username;
+    sessionStorage.setItem('monidak_auth_token', state.auth.token);
+    sessionStorage.setItem('monidak_auth_user', state.auth.username);
+
+    document.getElementById('loginModal').classList.add('hidden');
+    showToast(I18N[state.lang].loginSuccess);
+    openUpdateDataModal();
+  } catch (err) {
+    errBox.textContent = err && err.message ? err.message : I18N[state.lang].loginFailed;
+    errBox.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btnText.textContent = I18N[state.lang].btnLogin;
+  }
+}
 
 function openUpdateDataModal() {
   uploadDidMutateData = false;
@@ -660,12 +766,18 @@ function processAndPostExcelFile() {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'upsert_excel',
+          authToken: state.auth.token || '',
           fileName,
           rows: rows2D,
           row1Skipped: true
         })
       }, 1);
       if (json.error) {
+        if (/unauthorized|login|token/i.test(json.error)) {
+          clearAuthSession();
+          closeUpdateDataModal();
+          openLoginModal();
+        }
         throw new Error(json.error);
       }
 

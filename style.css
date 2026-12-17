@@ -1582,3 +1582,24 @@ thead .sticky-col {
   margin-top: 8px;
   font-size: 0.76rem;
 }
+
+/* Login Modal */
+.modal-card.modal-sm {
+  max-width: 410px;
+}
+
+.login-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.login-error-box {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fecaca;
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 12.5px;
+  font-weight: 500;
+}
