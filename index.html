@@ -533,7 +533,7 @@
           </svg>
         </div>
         <h3 id="loginModalTitle" data-i18n="loginModalTitle">Login Admin</h3>
-        <p data-i18n="loginModalSub">Masuk untuk mengakses fitur Update Data (Excel Upsert).</p>
+        <p data-i18n="loginModalSub">Masuk untuk mengakses fitur Update Data (Replace All).</p>
       </div>
       <form id="loginForm" autocomplete="off">
         <div class="modal-body login-modal-body">
@@ -591,7 +591,7 @@
       <div class="modal-header">
         <div class="modal-title">
           <h3 id="updateDataModalTitle" data-i18n="updateModalTitle">Update Data IDAK (Upload Excel)</h3>
-          <span data-i18n="updateModalSub">Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi full upsert ke sheet data (baris 1 judul dilewati, header baris 2).</span>
+          <span data-i18n="updateModalSub">Unggah file Excel Regalkes (.xlsx / .xls) untuk mengganti seluruh isi sheet data (baris 1 judul dilewati, header baris 2).</span>
         </div>
         <button type="button" class="modal-close" id="btnCloseUpdateModalX" aria-label="Tutup">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -626,7 +626,7 @@
         </div>
 
         <button type="button" id="btnExcelUploadSubmit" class="btn btn-primary btn-upload-submit" disabled>
-          <span id="btnExcelUploadText" data-i18n="btnUploadUpsert">Upload &amp; Upsert ke Spreadsheet</span>
+          <span id="btnExcelUploadText" data-i18n="btnUploadUpsert">Upload &amp; Ganti Seluruh Data</span>
         </button>
 
         <div id="excelUploadResultBox" class="upload-result-box hidden"></div>

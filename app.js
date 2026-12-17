@@ -65,18 +65,18 @@ const I18N = {
     btnExport: 'Download',
     btnAdd: 'Tambah Data',
     updateModalTitle: 'Update Data IDAK (Upload Excel)',
-    updateModalSub: 'Unggah file Excel Regalkes (.xlsx / .xls) untuk sinkronisasi full upsert ke sheet data (baris 1 judul dilewati, header baris 2).',
+    updateModalSub: 'Unggah file Excel Regalkes (.xlsx / .xls) untuk mengganti seluruh isi sheet data (baris 1 judul dilewati, header baris 2).',
     dropzoneLabel: 'Klik untuk memilih file Excel atau seret ke sini',
     dropzoneHint: 'Mendukung format .xlsx dan .xls',
-    btnUploadUpsert: 'Upload & Upsert ke Spreadsheet',
-    uploadingSpinner: 'Membaca & Upsert...',
+    btnUploadUpsert: 'Upload & Ganti Seluruh Data',
+    uploadingSpinner: 'Membaca & Mengganti Data...',
     uploadFileReadError: 'Gagal membaca file dari perangkat.',
     uploadInvalidFormat: 'Format file tidak didukung. Pilih file .xlsx atau .xls.',
     uploadNoLib: 'Library parser Excel gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.',
     uploadNoRows: 'File Excel tidak memiliki header pada baris 2 atau baris data mulai baris 3.',
-    uploadSuccessHeadline: 'Upsert berhasil! Baris judul dilewati, header diambil dari baris 2.',
-    uploadStatUpdated: 'Diperbarui',
-    uploadStatInserted: 'Data Baru',
+    uploadSuccessHeadline: 'Penggantian data berhasil! Seluruh data lama telah diganti dengan file Excel (baris 1 judul dilewati, header baris 2).',
+    uploadStatUpdated: 'Data Lama Dihapus',
+    uploadStatInserted: 'Data Baru Dimuat',
     uploadStatTotal: 'Total Baris',
     uploadTimeLabel: 'Waktu',
     uploadFailedPrefix: 'Gagal',
@@ -172,7 +172,7 @@ const I18N = {
     toastNoEditPermission: 'Tidak bisa edit untuk user ini',
     toastUpdateDisabled: 'Fitur Update Data sementara dinonaktifkan',
     loginModalTitle: 'Login Admin',
-    loginModalSub: 'Masuk untuk mengakses fitur Update Data (Excel Upsert).',
+    loginModalSub: 'Masuk untuk mengakses fitur Update Data (Replace All).',
     lblUsername: 'Username',
     lblPassword: 'Password',
     loginPlaceholderUser: 'Masukkan username',
@@ -200,18 +200,18 @@ const I18N = {
     btnExport: 'Download',
     btnAdd: 'Add Record',
     updateModalTitle: 'Update IDAK Data (Excel Upload)',
-    updateModalSub: 'Upload Regalkes Excel export (.xlsx / .xls) for full upsert into the data sheet (row 1 title skipped, row 2 headers).',
+    updateModalSub: 'Upload Regalkes Excel export (.xlsx / .xls) to fully replace the data sheet (row 1 title skipped, row 2 headers).',
     dropzoneLabel: 'Click to select an Excel file or drag and drop here',
     dropzoneHint: 'Supports .xlsx and .xls formats',
-    btnUploadUpsert: 'Upload & Upsert to Spreadsheet',
-    uploadingSpinner: 'Reading & Upserting...',
+    btnUploadUpsert: 'Upload & Replace All Data',
+    uploadingSpinner: 'Reading & Replacing Data...',
     uploadFileReadError: 'Failed to read file from device.',
     uploadInvalidFormat: 'Unsupported file format. Please select a .xlsx or .xls file.',
     uploadNoLib: 'Excel parser library failed to load. Check your internet connection and reload the page.',
     uploadNoRows: 'Excel file does not contain headers on row 2 or data rows starting on row 3.',
-    uploadSuccessHeadline: 'Upsert successful! Title row skipped, headers read from row 2.',
-    uploadStatUpdated: 'Updated',
-    uploadStatInserted: 'New Records',
+    uploadSuccessHeadline: 'Data replaced successfully! All previous rows were replaced with the uploaded Excel file (row 1 title skipped, row 2 headers).',
+    uploadStatUpdated: 'Previous Rows Cleared',
+    uploadStatInserted: 'New Rows Loaded',
     uploadStatTotal: 'Total Rows',
     uploadTimeLabel: 'Time',
     uploadFailedPrefix: 'Failed',
@@ -307,7 +307,7 @@ const I18N = {
     toastNoEditPermission: 'Editing is disabled for this user',
     toastUpdateDisabled: 'Update Data feature is temporarily disabled',
     loginModalTitle: 'Admin Login',
-    loginModalSub: 'Sign in to access Update Data (Excel Upsert).',
+    loginModalSub: 'Sign in to access Update Data (Replace All).',
     lblUsername: 'Username',
     lblPassword: 'Password',
     loginPlaceholderUser: 'Enter username',
@@ -814,6 +814,7 @@ function processAndPostExcelFile() {
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
           action: 'upsert_excel',
+          mode: 'replace',
           authToken: state.auth.token || '',
           fileName,
           rows: rows2D,
@@ -860,11 +861,11 @@ function showExcelUploadSuccess(res) {
     <div><strong>${escapeHtml(dict.uploadSuccessHeadline)}</strong></div>
     <div class="upload-stats-grid">
       <div class="upload-stat-card">
-        <div class="upload-stat-val">${Number(res.updated || 0).toLocaleString(locale)}</div>
+        <div class="upload-stat-val">${Number(res.previousRows !== undefined ? res.previousRows : (res.updated || 0)).toLocaleString(locale)}</div>
         <div class="upload-stat-lbl">${escapeHtml(dict.uploadStatUpdated)}</div>
       </div>
       <div class="upload-stat-card">
-        <div class="upload-stat-val">${Number(res.inserted || 0).toLocaleString(locale)}</div>
+        <div class="upload-stat-val">${Number(res.replaced !== undefined ? res.replaced : (res.inserted || 0)).toLocaleString(locale)}</div>
         <div class="upload-stat-lbl">${escapeHtml(dict.uploadStatInserted)}</div>
       </div>
       <div class="upload-stat-card">
